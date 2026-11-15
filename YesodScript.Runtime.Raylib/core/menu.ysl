@@ -116,6 +116,8 @@
 	DEFVAR _selectedY 0 int
 	DEFVAR _startY 0 int
 	DEFVAR _line 0 int
+	DEFVAR _hovered -1 int
+	DEFVAR _clicked -1 int
 	DEFVAR _label * string
 	DEFLIST _ids int
 
@@ -146,6 +148,7 @@
 		LISTGET <list> [[_i]] _label
 		RENDER [[_x]] [[_y]] _id 1000 "MENU"
 		EDIT [[_id]] "Text" [[_label]]
+		EDIT [[_id]] "IsClickable" true
 		JUMPEQ MENU_FONT * MENU_LIST_DEFAULT_FONT
 		EDIT [[_id]] "FontName" [[MENU_FONT]]
 
@@ -213,6 +216,23 @@
 		JUMP MENU_LIST_COLOR_LOOP
 
 	>MENU_LIST_INPUT
+		SETVAR _hovered [[SYS:HOVERED]]
+		JUMPLE _hovered -1 MENU_LIST_INPUT_CLICK
+		LISTFIND _ids [[_hovered]] _i
+		JUMPLE _i -1 MENU_LIST_INPUT_CLICK
+		JUMPEQ _i [[_sel]] MENU_LIST_INPUT_CLICK
+		SETVAR _sel [[_i]]
+		JUMP MENU_LIST_CHANGED
+
+	>MENU_LIST_INPUT_CLICK
+		SETVAR _clicked [[SYS:CLICKED]]
+		JUMPLE _clicked -1 MENU_LIST_INPUT_KEYS
+		LISTFIND _ids [[_clicked]] _i
+		JUMPLE _i -1 MENU_LIST_INPUT_KEYS
+		SETVAR _sel [[_i]]
+		JUMP MENU_LIST_CHOOSE
+
+	>MENU_LIST_INPUT_KEYS
 		JUMPKEYPRESS "W" MENU_LIST_UP
 		JUMPKEYPRESS "S" MENU_LIST_DOWN
 		JUMPKEYPRESS "Space" MENU_LIST_CHOOSE
