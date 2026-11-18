@@ -1,41 +1,45 @@
-namespace YesodScript.Engine.Tools;
+using System.IO;
+using System.Collections.Generic;
 
-public static class DirectoryExtractor
+namespace YesodScript.Engine.Tools
 {
-	public static Dictionary<string, string> GetPaths(string basePath, params string[] exts)
+	public static class DirectoryExtractor
 	{
-		if (exts == null || exts.Length == 0)
-			exts = ["ysl"];
-
-		var fileMap = new Dictionary<string, string>();
-
-		foreach (var ext in exts)
+		public static Dictionary<string, string> GetPaths(string basePath, params string[] exts)
 		{
-			if (string.IsNullOrWhiteSpace(ext))
-				continue;
+			if (exts == null || exts.Length == 0)
+				exts = new string[] { "ysl" };
 
-			var normalizedExt = ext.Trim().TrimStart('.');
-			var searchPattern = $"*.{normalizedExt}";
+			var fileMap = new Dictionary<string, string>();
 
-			foreach (var fullPath in Directory.GetFiles(basePath, searchPattern, SearchOption.AllDirectories))
+			foreach (var ext in exts)
 			{
-				var relativePath = Path.GetRelativePath(basePath, fullPath).Replace('\\', '/');
-
-				var dir = Path.GetDirectoryName(relativePath);
-				var fileNameWithoutExt = Path.GetFileNameWithoutExtension(relativePath);
-
-				var key = string.IsNullOrEmpty(dir) || dir == "."
-					? fileNameWithoutExt
-					: $"{dir.Replace('\\', '/')}/{fileNameWithoutExt}";
-
-				// First extension / first file wins on key collision
-				if (fileMap.ContainsKey(key))
+				if (string.IsNullOrWhiteSpace(ext))
 					continue;
 
-				fileMap[key] = Path.Combine(basePath, relativePath).Replace('\\', '/');
-			}
-		}
+				var normalizedExt = ext.Trim().TrimStart('.');
+				var searchPattern = $"*.{normalizedExt}";
 
-		return fileMap;
+				foreach (var fullPath in Directory.GetFiles(basePath, searchPattern, SearchOption.AllDirectories))
+				{
+					var relativePath = Path.GetRelativePath(basePath, fullPath).Replace('\\', '/');
+
+					var dir = Path.GetDirectoryName(relativePath);
+					var fileNameWithoutExt = Path.GetFileNameWithoutExtension(relativePath);
+
+					var key = string.IsNullOrEmpty(dir) || dir == "."
+						? fileNameWithoutExt
+						: $"{dir.Replace('\\', '/')}/{fileNameWithoutExt}";
+
+					// First extension / first file wins on key collision
+					if (fileMap.ContainsKey(key))
+						continue;
+
+					fileMap[key] = Path.Combine(basePath, relativePath).Replace('\\', '/');
+				}
+			}
+
+			return fileMap;
+		}
 	}
 }

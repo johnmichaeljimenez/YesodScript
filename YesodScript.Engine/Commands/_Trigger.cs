@@ -1,59 +1,63 @@
+using System.Collections.Generic;
+using System.Linq;
+
 using YesodScript.Engine.Core;
 
-namespace YesodScript.Engine.Commands;
-
-public class _Trigger : Command
+namespace YesodScript.Engine.Commands
 {
-	public string TriggerKey { get; set; }
-	public Dictionary<string, string> Parameters { get; set; } = new();
-
-	public override void OnInit() { }
-	public override void OnEnter() { }
-
-	
-	internal override Command CreateClone(VirtualMachine vm, Instruction newInstruction)
+	public class _Trigger : Command
 	{
-		var clone = (_Trigger)base.CreateClone(vm, newInstruction);
-		clone.TriggerKey = TriggerKey;
-		clone.Parameters = Parameters != null ? new Dictionary<string, string>(Parameters) : new();
-		return clone;
-	}
+		public string TriggerKey { get; set; }
+		public Dictionary<string, string> Parameters { get; set; } = new();
 
-public override bool OnTick(float deltaTime)
-	{
-		return true;
-	}
-}
+		public override void OnInit() { }
+		public override void OnEnter() { }
 
-public class TriggerSequence
-{
-	private readonly VirtualMachine vm;
-	private readonly Queue<string> queue = new();
-	private List<Instruction> active = new();
 
-	public TriggerSequence(VirtualMachine vm)
-	{
-		this.vm = vm;
-	}
-
-	public void Enqueue(string trigger)
-	{
-		if (!string.IsNullOrWhiteSpace(trigger))
-			queue.Enqueue(trigger);
-	}
-
-	public bool Tick()
-	{
-		while (true)
+		internal override Command CreateClone(VirtualMachine vm, Instruction newInstruction)
 		{
-			if (active.Any(p => p.IsRunning))
-				return false;
+			var clone = (_Trigger)base.CreateClone(vm, newInstruction);
+			clone.TriggerKey = TriggerKey;
+			clone.Parameters = Parameters != null ? new Dictionary<string, string>(Parameters) : new();
+			return clone;
+		}
 
-			active.Clear();
-			if (queue.Count == 0)
-				return true;
+		public override bool OnTick(float deltaTime)
+		{
+			return true;
+		}
+	}
 
-			active = vm.FireTrigger(queue.Dequeue());
+	public class TriggerSequence
+	{
+		private readonly VirtualMachine vm;
+		private readonly Queue<string> queue = new();
+		private List<Instruction> active = new();
+
+		public TriggerSequence(VirtualMachine vm)
+		{
+			this.vm = vm;
+		}
+
+		public void Enqueue(string trigger)
+		{
+			if (!string.IsNullOrWhiteSpace(trigger))
+				queue.Enqueue(trigger);
+		}
+
+		public bool Tick()
+		{
+			while (true)
+			{
+				if (active.Any(p => p.IsRunning))
+					return false;
+
+				active.Clear();
+				if (queue.Count == 0)
+					return true;
+
+				active = vm.FireTrigger(queue.Dequeue());
+			}
 		}
 	}
 }

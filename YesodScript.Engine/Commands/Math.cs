@@ -1,4 +1,5 @@
-﻿using System.Globalization;
+using System;
+using System.Globalization;
 using YesodScript.Engine.Core;
 
 namespace YesodScript.Engine.Commands
@@ -34,7 +35,7 @@ namespace YesodScript.Engine.Commands
 			var result = Apply(a, scalarB);
 
 			var.Value = var.Type == typeof(int)
-				? (object)(int)(float.Truncate(result))
+				? (object)(int)(Math.Truncate(result))
 				: (float)result;
 		}
 
@@ -103,7 +104,7 @@ namespace YesodScript.Engine.Commands
 
 			var result = Apply(Convert.ToSingle(v.Value, CultureInfo.InvariantCulture));
 			v.Value = v.Type == typeof(int)
-				? (object)(int)float.Truncate(result)
+				? (object)(int)Math.Truncate(result)
 				: result;
 		}
 	}
