@@ -1,0 +1,22 @@
+{
+  "name": "com.johnmichaeljimenez.yesodscript.engine",
+  "displayName": "YesodScript Engine",
+  "version": "1.0.0",
+  "unity": "2022.3",
+  "unityRelease": "0f1",
+  "description": "Lightweight interpreted Domain Specific Language (DSL) engine for games.",
+  "keywords": [
+    "script",
+    "dsl",
+    "interpreter",
+    "game",
+    "yesod"
+  ],
+  "author": {
+    "name": "John Jimenez",
+    "url": "https://github.com/johnmichaeljimenez/YesodScript"
+  },
+  "license": "MIT",
+  "dependencies": {},
+  "type": "library"
+}
