@@ -540,6 +540,7 @@ public class Renderer : IDisposable
 
 				DrawItem(item, alpha);
 			}
+			GameVM.Instance?.OnDebugDraw2DCamera?.Invoke();
 			Raylib.EndMode2D();
 
 			var cam3d = GetInterpolatedCamera3D(alpha).ToCamera3D();
@@ -562,6 +563,7 @@ public class Renderer : IDisposable
 
 				DrawItem(item, alpha);
 			}
+			GameVM.Instance?.OnDebugDrawDefault?.Invoke();
 		}
 		Raylib.EndTextureMode();
 

@@ -16,6 +16,9 @@ public class GameVM : VirtualMachine
 	private Var hoveredId, clickedId;
 	private Var logString;
 
+	public Action OnDebugDraw2DCamera = null;
+	public Action OnDebugDrawDefault = null;
+
 	public readonly SaveManager SaveManager;
 
 	public GameVM(int randomSeed = 0) : this(randomSeed, null)
