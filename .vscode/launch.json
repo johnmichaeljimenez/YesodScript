@@ -6,7 +6,7 @@
 			"type": "coreclr",
 			"request": "launch",
 			"preLaunchTask": "build",
-			"program": "${workspaceFolder}/YesodScript.Examples.Raylib/bin/Debug/net8.0/Pong.dll",
+			"program": "${workspaceFolder}/artifacts/bin/YesodScript.Examples.Raylib/debug/Pong.dll",
 			"args": [
 				"--game",
 				"sokoban"
