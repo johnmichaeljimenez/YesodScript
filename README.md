@@ -27,6 +27,15 @@ The language is still early. The Raylib desktop runtime is the most complete pat
 
 The fastest way to see YesodScript is to run one of the included games.
 
+The Raylib runtime uses a local project reference to my [Tween repository](https://github.com/johnmichaeljimenez/Tween) and the examples depend on it through the runtime. Clone Tween alongside YesodScript so the folders are arranged like this:
+
+```text
+<parent directory>/
+  YesodScript/
+  Tween/
+    src/Tween/Tween.csproj
+```
+
 1. Clone the repository
 2. Open `YesodScript.slnx` in Visual Studio, or open the folder in VS Code with the C# extension
 3. Set `YesodScript.Examples.Raylib` as the startup project
@@ -122,6 +131,34 @@ Variables that start with `_` are local to the current trigger. Everything else 
 
 The included examples (especially the JRPG and Sokoban folders) show how these pieces are used for maps, dialogue, combat, menus, and entity behavior. The standard library under `stdlib/core/` contains small helpers for math and vectors.
 
+## Using the NuGet package
+
+To use the engine in your own .NET project, install [YesodScript.Engine](https://www.nuget.org/packages/YesodScript.Engine):
+
+```sh
+dotnet add package YesodScript.Engine
+```
+
+The package targets .NET Standard 2.1 and .NET 8 and includes the engine's standard library scripts. For example, to load scripts and run their initialization triggers:
+
+```csharp
+using System;
+using YesodScript.Engine.Core;
+
+var vm = new VirtualMachine();
+vm.OnOutput += Console.WriteLine;
+vm.CompileDirectory("core");    // Included standard library
+vm.CompileDirectory("scripts"); // Your .ysl files
+vm.Initialize();
+
+while (vm.IsRunning)
+    vm.Tick(1f / 30f);
+```
+
+Run this with the copied `core/` folder and your `scripts/` folder in the working directory. In a game, call `Tick` from your game loop with the elapsed time instead. The engine does not provide rendering or input on its own, the Raylib runtime in this repository is one way to add them.
+
+The Raylib runtime is a separate project and is not currently published by this repository's NuGet workflow. The included examples use project references for YesodScript rather than the NuGet package.
+
 ## Embedding
 
 YesodScript is a C# library (`YesodScript.Engine`). The Raylib runtime (`YesodScript.Runtime.Raylib`) provides a ready-made host that handles the window, assets, input, and rendering commands.
@@ -134,6 +171,32 @@ Typical flow:
 4. Call the VM's tick method every frame so waiting commands and tweens advance
 
 The Raylib example project is the clearest reference for how this is wired together. The engine targets `netstandard2.1` and `net8.0`.
+
+## Adding commands
+
+When a game needs behavior that is not available in scripts, you can add a command in C# by extending `Command`:
+
+```csharp
+using YesodScript.Engine.Commands;
+using YesodScript.Engine.Core;
+
+public class Greet : Command
+{
+    [CommandParameter]
+    private string name = "world";
+
+    public override void OnEnter()
+    {
+        VM.OnOutput?.Invoke($"Hello, {name}!");
+    }
+}
+```
+
+Scripts can then use `GREET "player"` or `GREET [[playerName]]`. The class name becomes the command name, and fields marked with `[CommandParameter]` receive arguments in order. Field initializers provide defaults for omitted arguments.
+
+The VM discovers commands in loaded assemblies when it is created, so the assembly containing your command must already be loaded before constructing the VM. Use a public, non-abstract class with a public parameterless constructor, and choose a name that does not collide with another command.
+
+`OnEnter` runs when the command starts. For commands that take time, override `OnTick(float deltaTime)` and return `false` while waiting and `true` when finished. See the [built-in commands](YesodScript.Engine/Commands/) for more examples.
 
 ## Project layout
 
