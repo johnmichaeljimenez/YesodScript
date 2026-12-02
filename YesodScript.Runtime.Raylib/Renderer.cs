@@ -326,6 +326,10 @@ public class Renderer : IDisposable
 	{
 		EnsureSorted();
 
+		// Pointer positions in the letterbox bars are outside the virtual screen.
+		if (!IsInsideVirtualScreen(virtualMouse))
+			return -1;
+
 		var worldMouse = ScreenToWorld(virtualMouse);
 
 		for (int i = sortedRenderList.Count - 1; i >= 0; i--)

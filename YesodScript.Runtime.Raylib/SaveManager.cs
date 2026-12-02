@@ -10,6 +10,8 @@ public class SaveManager
 	private readonly Dictionary<string, List<Var>> saveData = new(StringComparer.OrdinalIgnoreCase);
 	private readonly ISaveStorage storage;
 
+	public event Action<string, Exception>? SaveError;
+
 	public SaveManager(GameVM gameVM) : this(gameVM, null)
 	{
 	}
@@ -45,20 +47,37 @@ public class SaveManager
 			throw new Exception($"No save data registered for group '{group}'");
 
 		var path = GetSavePath(filename);
-		var json = storage.Read(path);
+		string? json;
+		try
+		{
+			json = storage.Read(path);
+		}
+		catch (Exception ex)
+		{
+			Report("read", path, ex);
+			return;
+		}
+
 		if (string.IsNullOrWhiteSpace(json))
 			return;
 
-		using var doc = JsonDocument.Parse(json);
-		if (doc.RootElement.ValueKind != JsonValueKind.Object)
-			throw new InvalidDataException($"Save file '{path}' root must be a JSON object.");
-
-		foreach (var variable in vars)
+		try
 		{
-			if (!TryGetPropertyIgnoreCase(doc.RootElement, variable.Name, out var element))
-				continue;
+			using var doc = JsonDocument.Parse(json);
+			if (doc.RootElement.ValueKind != JsonValueKind.Object)
+				throw new InvalidDataException($"Save file '{path}' root must be a JSON object.");
 
-			variable.Value = DeserializeValue(element, variable);
+			foreach (var variable in vars)
+			{
+				if (!TryGetPropertyIgnoreCase(doc.RootElement, variable.Name, out var element))
+					continue;
+
+				variable.Value = DeserializeValue(element, variable);
+			}
+		}
+		catch (Exception ex) when (ex is JsonException or InvalidDataException or NotSupportedException)
+		{
+			Report("parse", path, ex);
 		}
 	}
 
@@ -68,28 +87,51 @@ public class SaveManager
 			throw new Exception($"No save data registered for group '{group}'");
 
 		var path = GetSavePath(filename);
-		using var stream = new MemoryStream();
-		using (var writer = new Utf8JsonWriter(stream, new JsonWriterOptions { Indented = true }))
+		try
 		{
-			writer.WriteStartObject();
-			foreach (var variable in vars)
+			using var stream = new MemoryStream();
+			using (var writer = new Utf8JsonWriter(stream, new JsonWriterOptions { Indented = true }))
 			{
-				writer.WritePropertyName(variable.Name);
-				WriteValue(writer, variable);
+				writer.WriteStartObject();
+				foreach (var variable in vars)
+				{
+					writer.WritePropertyName(variable.Name);
+					WriteValue(writer, variable);
+				}
+				writer.WriteEndObject();
 			}
-			writer.WriteEndObject();
-		}
 
-		var json = Encoding.UTF8.GetString(stream.ToArray());
-		storage.Write(path, json);
+			var json = Encoding.UTF8.GetString(stream.ToArray());
+			storage.Write(path, json);
+		}
+		catch (Exception ex)
+		{
+			Report("write", path, ex);
+		}
 	}
 
 	public string GetSavePath(string filename)
 	{
-		if (!Directory.Exists("saves"))
-			Directory.CreateDirectory("saves");
-
 		return Path.Combine("saves", $"{filename}.json");
+	}
+
+	private void Report(string operation, string path, Exception ex)
+	{
+		try
+		{
+			SaveError?.Invoke(operation, ex);
+		}
+		catch
+		{
+		}
+
+		try
+		{
+			Console.Error.WriteLine($"[save] {operation} failed for '{path}': {ex.Message}");
+		}
+		catch
+		{
+		}
 	}
 
 	private static void WriteValue(Utf8JsonWriter writer, Var variable)
