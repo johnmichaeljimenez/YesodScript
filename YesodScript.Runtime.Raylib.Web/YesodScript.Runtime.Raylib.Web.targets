@@ -10,9 +10,12 @@
     <WasmBuildNative>true</WasmBuildNative>
     <WasmAllowUndefinedSymbols>true</WasmAllowUndefinedSymbols>
     <EmccFlags>$(EmccFlags) -sALLOW_MEMORY_GROWTH=1 -sINITIAL_MEMORY=64MB</EmccFlags>
+    <EmccExtraLDFlags>$(EmccExtraLDFlags) -Wl,-O2</EmccExtraLDFlags>
     <EmccLinkOptimizationFlag Condition="'$(EmccLinkOptimizationFlag)' == ''">-O0</EmccLinkOptimizationFlag>
-    <EmccCompileOptimizationFlag Condition="'$(EmccCompileOptimizationFlag)' == ''">-O0</EmccCompileOptimizationFlag>
-    <WasmNativeStrip Condition="'$(WasmNativeStrip)' == ''">false</WasmNativeStrip>
+    <EmccCompileOptimizationFlag Condition="'$(EmccCompileOptimizationFlag)' == '' and '$(Configuration)' == 'Debug'">-O0</EmccCompileOptimizationFlag>
+    <EmccCompileOptimizationFlag Condition="'$(EmccCompileOptimizationFlag)' == '' and '$(Configuration)' == 'Release'">-Oz</EmccCompileOptimizationFlag>
+    <WasmNativeStrip>false</WasmNativeStrip>
+    <WasmRunWasmOpt>false</WasmRunWasmOpt>
     <WasmEmitSymbolMap>false</WasmEmitSymbolMap>
     <NoWarn>$(NoWarn);CA1416</NoWarn>
   </PropertyGroup>
@@ -48,9 +51,23 @@
   </Target>
 
   <Target
+    Name="StripYesodScriptWasmDebugInfo"
+    AfterTargets="_BrowserWasmLinkDotNet"
+    Condition="'$(RuntimeIdentifier)' == 'browser-wasm' and '$(Configuration)' == 'Release' and Exists('$(EmscriptenUpstreamBinPath)llvm-objcopy$(_ExeExt)')">
+    <PropertyGroup>
+      <_YesodScriptWasmFile>$(_WasmIntermediateOutputPath)dotnet.native.wasm</_YesodScriptWasmFile>
+      <_YesodScriptStrippedWasmFile>$(_WasmIntermediateOutputPath)dotnet.native.stripped.wasm</_YesodScriptStrippedWasmFile>
+    </PropertyGroup>
+    <Message Importance="high" Text="Stripping debug info from dotnet.native.wasm" />
+    <Exec Command='&quot;$(EmscriptenUpstreamBinPath)llvm-objcopy$(_ExeExt)&quot; --strip-debug &quot;$(_YesodScriptWasmFile)&quot; &quot;$(_YesodScriptStrippedWasmFile)&quot;' />
+    <Copy SourceFiles="$(_YesodScriptStrippedWasmFile)" DestinationFiles="$(_YesodScriptWasmFile)" />
+    <Delete Files="$(_YesodScriptStrippedWasmFile)" />
+  </Target>
+
+  <Target
     Name="RefreshYesodScriptRaylibWebBundleWhenGameFilesChange"
     BeforeTargets="_WasmGenerateAppBundle"
-    Inputs="@(WasmFilesToIncludeInFileSystem)"
+    Inputs="@(WasmFilesToIncludeInFileSystem);$(MSBuildThisFileDirectory)wwwroot\index.html;$(MSBuildThisFileDirectory)wwwroot\main.js;$(MSBuildThisFileDirectory)YesodScript.Runtime.Raylib.Web.targets"
     Outputs="$(IntermediateOutputPath)wasm-vfs-content.stamp"
     Condition="'$(RuntimeIdentifier)' == 'browser-wasm'">
     <Delete Files="$(WasmAppDir)\.stamp" Condition="Exists('$(WasmAppDir)\.stamp')" />

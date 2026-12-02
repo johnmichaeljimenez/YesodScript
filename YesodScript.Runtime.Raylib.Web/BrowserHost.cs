@@ -24,6 +24,9 @@ public static partial class BrowserHost
     [JSExport]
     public static void ResizeWindow(int width, int height)
     {
+        if (width <= 0 || height <= 0)
+            return;
+
         Raylib_cs.Raylib.SetWindowSize(width, height);
     }
 

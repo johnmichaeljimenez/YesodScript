@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#000000" />
   <title>YesodScript WebGL</title>
   <style>
     html,
@@ -18,8 +19,10 @@
       color: #eee;
       font-family: system-ui, sans-serif;
       touch-action: none;
+      overscroll-behavior: none;
       -webkit-user-select: none;
       user-select: none;
+      -webkit-touch-callout: none;
       -webkit-tap-highlight-color: transparent;
     }
 
@@ -28,7 +31,12 @@
       align-items: center;
       justify-content: center;
       position: fixed;
-      inset: 0;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 100vh;
+      height: 100dvh;
     }
 
     canvas.emscripten {
@@ -62,10 +70,14 @@
       left: 50%;
       transform: translateX(-50%);
       max-width: calc(100vw - 2rem);
+      max-height: 60vh;
+      overflow: auto;
       padding: 0.5rem 0.75rem;
       border-radius: 0.25rem;
       background: #222;
       font-size: 0.9rem;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
       pointer-events: none;
     }
 

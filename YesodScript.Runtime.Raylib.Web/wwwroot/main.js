@@ -2,6 +2,23 @@ import { dotnet } from './_framework/dotnet.js';
 
 const status = document.getElementById('status');
 const canvas = document.getElementById('canvas');
+const supportsDvh =
+  typeof CSS !== 'undefined' &&
+  typeof CSS.supports === 'function' &&
+  CSS.supports('height', '100dvh');
+const viewportHeightUnit = supportsDvh ? 'dvh' : 'vh';
+const viewportHeight = supportsDvh ? '100dvh' : '100vh';
+
+function showStatus(message, isError = false) {
+  status.textContent = message;
+  status.hidden = false;
+  if (isError) {
+    status.style.whiteSpace = 'pre-wrap';
+    status.style.overflowWrap = 'anywhere';
+    status.style.maxHeight = '60vh';
+    status.style.overflowY = 'auto';
+  }
+}
 
 async function loadGameConfig() {
   const response = await fetch('./game/webgl/game.json');
@@ -23,20 +40,28 @@ async function loadGameConfig() {
     throw new Error('game.json must define positive integer virtualWidth and virtualHeight values');
   }
 
+  if (config.pixelArt !== undefined && typeof config.pixelArt !== 'boolean') {
+    throw new Error('game.json pixelArt must be a boolean');
+  }
+
   return config;
 }
 
-function prepareCanvas(virtualWidth, virtualHeight) {
-  const widthLimit = `${(virtualWidth / virtualHeight) * 100}vh`;
+function prepareCanvas(virtualWidth, virtualHeight, pixelArt) {
+  const widthLimit = `${(virtualWidth / virtualHeight) * 100}${viewportHeightUnit}`;
   const heightLimit = `${(virtualHeight / virtualWidth) * 100}vw`;
 
   canvas.width = virtualWidth;
   canvas.height = virtualHeight;
-  canvas.widthNative = virtualWidth;
-  canvas.heightNative = virtualHeight;
 
   canvas.style.setProperty('--canvas-width-limit', widthLimit);
   canvas.style.setProperty('--canvas-height-limit', heightLimit);
+  canvas.style.setProperty(
+    'image-rendering',
+    pixelArt ? 'pixelated' : 'auto',
+    'important'
+  );
+
   restoreCanvasCss(widthLimit, heightLimit);
 }
 
@@ -44,37 +69,52 @@ function restoreCanvasCss(
   widthLimit = canvas.style.getPropertyValue('--canvas-width-limit'),
   heightLimit = canvas.style.getPropertyValue('--canvas-height-limit')
 ) {
-  if (!widthLimit || !heightLimit) {
+  if (
+    typeof widthLimit !== 'string' ||
+    typeof heightLimit !== 'string' ||
+    !widthLimit ||
+    !heightLimit
+  ) {
     return;
   }
 
   const width = `min(100vw, ${widthLimit})`;
-  const height = `min(100vh, ${heightLimit})`;
+  const height = `min(${viewportHeight}, ${heightLimit})`;
+  const imageRendering = canvas.style.getPropertyValue('image-rendering') || 'pixelated';
   const needRestore =
     canvas.style.getPropertyValue('max-width') !== '100vw' ||
-    canvas.style.getPropertyValue('max-height') !== '100vh' ||
+    canvas.style.getPropertyValue('max-height') !== viewportHeight ||
     canvas.style.getPropertyValue('width') !== width ||
-    canvas.style.getPropertyValue('height') !== height;
+    canvas.style.getPropertyValue('height') !== height ||
+    !canvas.style.getPropertyValue('image-rendering');
 
   if (!needRestore) {
     return;
   }
 
   canvas.style.setProperty('max-width', '100vw', 'important');
-  canvas.style.setProperty('max-height', '100vh', 'important');
+  canvas.style.setProperty('max-height', viewportHeight, 'important');
   canvas.style.setProperty('width', width, 'important');
   canvas.style.setProperty('height', height, 'important');
+  canvas.style.setProperty('image-rendering', imageRendering, 'important');
 }
 
-window.addEventListener('resize', restoreCanvasCss);
+window.addEventListener('resize', () => restoreCanvasCss());
 window.addEventListener('orientationchange', () => {
   restoreCanvasCss();
-  window.setTimeout(restoreCanvasCss, 250);
+  window.setTimeout(() => restoreCanvasCss(), 250);
 });
 
 try {
   const gameConfig = await loadGameConfig();
-  prepareCanvas(gameConfig.virtualWidth, gameConfig.virtualHeight);
+  if (typeof gameConfig.title === 'string' && gameConfig.title) {
+    document.title = gameConfig.title;
+  }
+  prepareCanvas(
+    gameConfig.virtualWidth,
+    gameConfig.virtualHeight,
+    gameConfig.pixelArt === true
+  );
 
   const { getAssemblyExports, runMain } = await dotnet
     .withDiagnosticTracing(false)
@@ -89,45 +129,70 @@ try {
   status.hidden = true;
 
   const resizeRaylibWindowToCanvas = (forceRefresh = false) => {
+    restoreCanvasCss();
     const bounds = canvas.getBoundingClientRect();
     const width = Math.round(bounds.width);
     const height = Math.round(bounds.height);
-    if (width > 0 && height > 0) {
-      if (forceRefresh) {
-        program.ResizeWindow(width + 1, height);
-      }
-      program.ResizeWindow(width, height);
+    if (width <= 0 || height <= 0) {
+      return;
     }
+
+    if (forceRefresh) {
+      program.ResizeWindow(width + 1, height);
+    }
+    program.ResizeWindow(width, height);
   };
 
   let resizeFrame = 0;
-  const resizeObserver = new ResizeObserver(() => {
+  const scheduleResize = () => {
     cancelAnimationFrame(resizeFrame);
     resizeFrame = requestAnimationFrame(() => {
       resizeRaylibWindowToCanvas();
     });
-  });
+  };
+
+  const resizeObserver = new ResizeObserver(scheduleResize);
   resizeObserver.observe(canvas);
   resizeRaylibWindowToCanvas(true);
+
+  window.addEventListener('resize', scheduleResize);
+  window.visualViewport?.addEventListener('resize', scheduleResize);
+  window.visualViewport?.addEventListener('scroll', scheduleResize);
 
   const cssGuard = new MutationObserver(() => restoreCanvasCss());
   cssGuard.observe(canvas, { attributes: true, attributeFilter: ['style'] });
 
   function loop() {
-    if (program.UpdateFrame()) {
+    try {
+      if (!program.UpdateFrame()) {
+        return;
+      }
+
       const fatalError = program.GetFatalErrorText();
       if (fatalError) {
-        status.textContent = fatalError;
-        status.hidden = false;
+        showStatus(fatalError, true);
       }
       requestAnimationFrame(loop);
+    } catch (err) {
+      showStatus('Failed: ' + (err && err.message ? err.message : err), true);
+      console.error(err);
     }
   }
   requestAnimationFrame(loop);
 
-  window.addEventListener('pagehide', () => program.Cleanup(), { once: true });
+  // pagehide also fires when the page enters the back/forward cache
+  // cleaning up there leaves a dead game when the user navigates back on mobile browsers
+  window.addEventListener('pagehide', (event) => {
+    if (!event.persisted) {
+      program.Cleanup();
+    }
+  });
+  window.addEventListener('pageshow', (event) => {
+    if (event.persisted) {
+      resizeRaylibWindowToCanvas(true);
+    }
+  });
 } catch (err) {
-  status.textContent = 'Failed: ' + (err && err.message ? err.message : err);
-  status.hidden = false;
+  showStatus('Failed: ' + (err && err.message ? err.message : err), true);
   console.error(err);
 }
