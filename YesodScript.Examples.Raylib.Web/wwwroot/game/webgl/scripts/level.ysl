@@ -1,0 +1,97 @@
+@_INIT
+    DEFVAR LEVEL_TEMP -1 int
+    DEFVAR LEVEL_W 0 int
+    DEFVAR LEVEL_H 0 int
+    DEFVAR LEVEL_NAME * string
+    DEFVAR LEVEL_MESSAGE * string
+    DEFVAR LEVEL_COUNT 0 int
+    DEFVAR LEVEL_INDEX 1 int
+    DEFLIST LEVEL_NAMES string
+
+    DEFVAR LEVEL_CURRENT_MOVES 0 int
+
+    DEFVAR LEVEL_HAS_SPAWN false bool
+    DEFVAR LEVEL_SPAWN_X 0 int
+    DEFVAR LEVEL_SPAWN_Y 0 int
+    DEFVAR LEVEL_SPAWN_HERO 0 int
+
+    DEFLIST LEVEL_SPAWN_XS int
+    DEFLIST LEVEL_SPAWN_YS int
+    DEFLIST LEVEL_SPAWN_HEROES int
+
+    DEFLIST TILE_TYPES int
+    # 0 floor, 1 wall, 2 box, 3 exit
+    # 4 yellow switch (load), 5 yellow gate (closed)
+    # 6 purple switch (load), 7 purple gate (closed)
+    DEFLIST TILE_FLOOR int
+    DEFLIST TILE_OBJ int
+
+    # linear cell indices for exits, switches and gates (per color)
+    DEFLIST EXIT_CELLS int
+    DEFLIST SWITCH_YELLOW_CELLS int
+    DEFLIST SWITCH_PURPLE_CELLS int
+    DEFLIST GATE_YELLOW_CELLS int
+    DEFLIST GATE_YELLOW_RIDS int
+    DEFLIST GATE_PURPLE_CELLS int
+    DEFLIST GATE_PURPLE_RIDS int
+    DEFVAR GATES_YELLOW_OPEN false bool
+    DEFVAR GATES_PURPLE_OPEN false bool
+    DEFVAR GATES_LETHAL false bool
+
+@LEVEL_INIT <levelname>
+    $LEVEL_CLEAR
+    SETVAR LEVEL_CURRENT_MOVES 0
+    SETVAR LEVEL_NAME <levelname>
+
+    PRINT "LOADING LEVEL '<levelname>'"
+    CALL "LEVELDATA:<levelname>" LEVEL_INIT_MISSING
+
+    CALL "LEVEL_BUILD_VISUALS"
+    CALL "HEROES_INIT"
+    CALL "LEVEL_START"
+
+    # Aim at the centre of the tile grid. The board spans 0..W-1, so use
+    # (W-1)/2 rather than W/2 to avoid a half-tile offset.
+    DEFVAR _cx [[LEVEL_W]] float
+    SUB _cx 1
+    DIV _cx 2
+    DEFVAR _cy [[LEVEL_H]] float
+    SUB _cy 1
+    DIV _cy 2
+
+    # Portrait camera fit. The web viewport is 432x984 (18:41), so the
+    # horizontal field of view is much narrower than the desktop 16:9 one.
+    # Most sokoban boards are wider than they are deep, so view the board
+    # from the east: the long axis runs down the portrait screen instead of
+    # being squeezed into a thin horizontal strip.
+    DEFVAR _halfW [[LEVEL_H]] float
+    DIV _halfW 2
+    ADD _halfW 1.5
+
+    # distance = halfWidth / (tan(fov/2) * aspect); tan(22.5) ~ 0.4142,
+    # aspect = 432/984, so the divisor is roughly 0.1819.
+    DEFVAR _distance [[_halfW]] float
+    MUL _distance 5.5
+
+    # Near top-down (about 72 degrees) keeps the puzzle readable while still
+    # showing the 3D tiles and characters.
+    DEFVAR _rise [[_distance]] float
+    MUL _rise 0.951
+    DEFVAR _run [[_distance]] float
+    MUL _run 0.309
+
+    DEFVAR _camX [[_cx]] float
+    ADD _camX [[_run]]
+    DEFVAR _camHeight [[_rise]] float
+
+    CAM3D [[_camX]] [[_cy]] [[_camHeight]]  [[_cx]] [[_cy]] 0  45 false
+
+    JUMP LEVEL_INIT_END
+
+    >LEVEL_INIT_MISSING
+        PRINT "Missing level '<levelname>'"
+        BREAK
+
+    >LEVEL_INIT_END
+        PRINT "Loaded level '<levelname>' [[LEVEL_W]]x[[LEVEL_H]] heroes=[[HERO_COUNT]] active=[[px]],[[py]]"
+        BREAK

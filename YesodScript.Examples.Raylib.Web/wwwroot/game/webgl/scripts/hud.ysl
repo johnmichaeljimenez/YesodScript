@@ -1,0 +1,211 @@
+@_INIT
+    DEFVAR HUD_LEVEL 0 int
+    DEFVAR HUD_MOVES 0 int
+    DEFVAR HUD_TOP_INDEX -1 int
+    DEFVAR HUD_TOP_MOVES 0 int
+    DEFVAR HUD_HINT_UNDO 0 int
+    DEFVAR HUD_HINT_RESTART 0 int
+    DEFVAR HUD_MESSAGE 0 int
+    DEFVAR HUD_VICTORY_TITLE 0 int
+    DEFVAR HUD_VICTORY_HINT 0 int
+    DEFVAR HUD_HINT_FUWAWA 0 int
+    DEFVAR HUD_HINT_MOCOCO 0 int
+    DEFVAR HUD_HINT_BIBOO 0 int
+    DEFVAR HUD_HINT_SWITCH 0 int
+    DEFVAR HUD_HAS_FUWAWA false bool
+    DEFVAR HUD_HAS_MOCOCO false bool
+    DEFVAR HUD_HAS_BIBOO false bool
+
+@HUD_INIT
+    RENDER 20 20 HUD_LEVEL 100 "HUD_LEVEL"
+    EDIT [[HUD_LEVEL]] "Text" "Level: 1"
+    EDIT [[HUD_LEVEL]] "FontSize" 24
+    EDIT [[HUD_LEVEL]] "TextHAlign" -1
+    EDIT [[HUD_LEVEL]] "TextVAlign" -1
+    EDIT [[HUD_LEVEL]] "Tint.R" 25
+    EDIT [[HUD_LEVEL]] "Tint.G" 40
+    EDIT [[HUD_LEVEL]] "Tint.B" 55
+
+    RENDER 20 52 HUD_MOVES 100 "HUD_MOVES"
+    EDIT [[HUD_MOVES]] "Text" "Moves: 0"
+    EDIT [[HUD_MOVES]] "FontSize" 18
+    EDIT [[HUD_MOVES]] "TextHAlign" -1
+    EDIT [[HUD_MOVES]] "TextVAlign" -1
+    EDIT [[HUD_MOVES]] "Tint.R" 25
+    EDIT [[HUD_MOVES]] "Tint.G" 40
+    EDIT [[HUD_MOVES]] "Tint.B" 55
+
+    RENDER 20 80 HUD_HINT_UNDO 100 "HUD_ALWAYS"
+    EDIT [[HUD_HINT_UNDO]] "Text" "[Z] Undo"
+    EDIT [[HUD_HINT_UNDO]] "FontSize" 16
+    EDIT [[HUD_HINT_UNDO]] "TextHAlign" -1
+    EDIT [[HUD_HINT_UNDO]] "TextVAlign" -1
+    EDIT [[HUD_HINT_UNDO]] "Tint.R" 25
+    EDIT [[HUD_HINT_UNDO]] "Tint.G" 40
+    EDIT [[HUD_HINT_UNDO]] "Tint.B" 55
+
+    RENDER 20 102 HUD_HINT_RESTART 100 "HUD_ALWAYS"
+    EDIT [[HUD_HINT_RESTART]] "Text" "[R] Restart"
+    EDIT [[HUD_HINT_RESTART]] "FontSize" 16
+    EDIT [[HUD_HINT_RESTART]] "TextHAlign" -1
+    EDIT [[HUD_HINT_RESTART]] "TextVAlign" -1
+    EDIT [[HUD_HINT_RESTART]] "Tint.R" 25
+    EDIT [[HUD_HINT_RESTART]] "Tint.G" 40
+    EDIT [[HUD_HINT_RESTART]] "Tint.B" 55
+
+    RENDER 18 132 HUD_MESSAGE 100 "HUD_MESSAGE"
+    EDIT [[HUD_MESSAGE]] "FontSize" 18
+    EDIT [[HUD_MESSAGE]] "TextHAlign" -1
+    EDIT [[HUD_MESSAGE]] "TextVAlign" -1
+    EDIT [[HUD_MESSAGE]] "Tint.R" 25
+    EDIT [[HUD_MESSAGE]] "Tint.G" 40
+    EDIT [[HUD_MESSAGE]] "Tint.B" 55
+    SHOW false "HUD_MESSAGE"
+
+    RENDER 216 440 HUD_VICTORY_TITLE 1000 "HUD_VICTORY"
+    EDIT [[HUD_VICTORY_TITLE]] "Text" "Congratulations!\nYou completed all puzzles!"
+    EDIT [[HUD_VICTORY_TITLE]] "FontSize" 24
+    EDIT [[HUD_VICTORY_TITLE]] "TextHAlign" 0
+    EDIT [[HUD_VICTORY_TITLE]] "TextVAlign" 0
+    EDIT [[HUD_VICTORY_TITLE]] "Tint.R" 255
+    EDIT [[HUD_VICTORY_TITLE]] "Tint.G" 255
+    EDIT [[HUD_VICTORY_TITLE]] "Tint.B" 255
+
+    RENDER 216 510 HUD_VICTORY_HINT 1000 "HUD_VICTORY"
+    EDIT [[HUD_VICTORY_HINT]] "Text" "Press SPACE to continue"
+    EDIT [[HUD_VICTORY_HINT]] "FontSize" 18
+    EDIT [[HUD_VICTORY_HINT]] "TextHAlign" 0
+    EDIT [[HUD_VICTORY_HINT]] "TextVAlign" 0
+    EDIT [[HUD_VICTORY_HINT]] "Tint.R" 180
+    EDIT [[HUD_VICTORY_HINT]] "Tint.G" 180
+    EDIT [[HUD_VICTORY_HINT]] "Tint.B" 180
+    SHOW false "HUD_VICTORY"
+
+    RENDER 20 848 HUD_HINT_FUWAWA 100 "HUD_HINT_FUWAWA"
+    EDIT [[HUD_HINT_FUWAWA]] "Text" "[1] Fuwawa"
+    EDIT [[HUD_HINT_FUWAWA]] "FontSize" 16
+    EDIT [[HUD_HINT_FUWAWA]] "TextHAlign" -1
+    EDIT [[HUD_HINT_FUWAWA]] "TextVAlign" -1
+
+    RENDER 20 872 HUD_HINT_MOCOCO 100 "HUD_HINT_MOCOCO"
+    EDIT [[HUD_HINT_MOCOCO]] "Text" "[2] Mococo"
+    EDIT [[HUD_HINT_MOCOCO]] "FontSize" 16
+    EDIT [[HUD_HINT_MOCOCO]] "TextHAlign" -1
+    EDIT [[HUD_HINT_MOCOCO]] "TextVAlign" -1
+
+    RENDER 20 896 HUD_HINT_BIBOO 100 "HUD_HINT_BIBOO"
+    EDIT [[HUD_HINT_BIBOO]] "Text" "[3] Biboo"
+    EDIT [[HUD_HINT_BIBOO]] "FontSize" 16
+    EDIT [[HUD_HINT_BIBOO]] "TextHAlign" -1
+    EDIT [[HUD_HINT_BIBOO]] "TextVAlign" -1
+
+    RENDER 20 920 HUD_HINT_SWITCH 100 "HUD_HINT_SWITCH"
+    EDIT [[HUD_HINT_SWITCH]] "Text" "[X] Switch characters"
+    EDIT [[HUD_HINT_SWITCH]] "FontSize" 16
+    EDIT [[HUD_HINT_SWITCH]] "TextHAlign" -1
+    EDIT [[HUD_HINT_SWITCH]] "TextVAlign" -1
+    SHOW false "HUD_HINT*"
+    BREAK
+
+@ON_MOVES_UPDATE <amt>
+    LISTFIND MOVE_COUNT_ID [[LEVEL_INDEX]] HUD_TOP_INDEX
+    JUMPLT HUD_TOP_INDEX 0 HUD_MOVES_NO_TOP
+    LISTGET MOVE_COUNT_AMT [[HUD_TOP_INDEX]] HUD_TOP_MOVES
+    JUMPGT HUD_TOP_MOVES 0 HUD_MOVES_WITH_TOP
+
+    >HUD_MOVES_NO_TOP
+    EDIT [[HUD_MOVES]] "Text" "Moves: <amt>"
+    JUMP HUD_MOVES_UPDATE_DONE
+
+    >HUD_MOVES_WITH_TOP
+        EDIT [[HUD_MOVES]] "Text" "Moves: <amt> Top: [[HUD_TOP_MOVES]]"
+
+    >HUD_MOVES_UPDATE_DONE
+    BREAK
+
+@LEVEL_START
+    EDIT [[HUD_LEVEL]] "Text" "Level [[LEVEL_INDEX]]"
+    LISTFIND MOVE_COUNT_ID [[LEVEL_INDEX]] HUD_TOP_INDEX
+    JUMPLT HUD_TOP_INDEX 0 HUD_LEVEL_MOVES_NO_TOP
+    LISTGET MOVE_COUNT_AMT [[HUD_TOP_INDEX]] HUD_TOP_MOVES
+    JUMPGT HUD_TOP_MOVES 0 HUD_LEVEL_MOVES_WITH_TOP
+
+    >HUD_LEVEL_MOVES_NO_TOP
+    EDIT [[HUD_MOVES]] "Text" "Moves: [[LEVEL_CURRENT_MOVES]]"
+    JUMP HUD_LEVEL_MOVES_UPDATE_DONE
+
+    >HUD_LEVEL_MOVES_WITH_TOP
+        EDIT [[HUD_MOVES]] "Text" "Moves: [[LEVEL_CURRENT_MOVES]] Top: [[HUD_TOP_MOVES]]"
+
+    >HUD_LEVEL_MOVES_UPDATE_DONE
+
+    JUMPEQ LEVEL_MESSAGE * HUD_LEVEL_START_NO_MESSAGE
+    EDIT [[HUD_MESSAGE]] "Text" "[[LEVEL_MESSAGE]]"
+    SHOW true "HUD_MESSAGE"
+    JUMP HUD_LEVEL_START_MESSAGE_DONE
+
+    >HUD_LEVEL_START_NO_MESSAGE
+        EDIT [[HUD_MESSAGE]] "Text" ""
+        SHOW false "HUD_MESSAGE"
+
+    >HUD_LEVEL_START_MESSAGE_DONE
+        SETVAR HUD_HAS_FUWAWA false
+        SETVAR HUD_HAS_MOCOCO false
+        SETVAR HUD_HAS_BIBOO false
+        DEFVAR _hud_i 0 int
+        DEFVAR _hud_type 0 int
+
+        >HUD_LEVEL_START_SCAN
+            JUMPGE _hud_i [[HERO_COUNT]] HUD_LEVEL_START_SCAN_DONE
+            LISTGET HERO_TYPES [[_hud_i]] _hud_type
+            JUMPEQ _hud_type 0 HUD_LEVEL_START_FUWAWA
+            JUMPEQ _hud_type 1 HUD_LEVEL_START_MOCOCO
+            JUMPEQ _hud_type 2 HUD_LEVEL_START_BIBOO
+            JUMP HUD_LEVEL_START_SCAN_NEXT
+
+            >HUD_LEVEL_START_FUWAWA
+                SETVAR HUD_HAS_FUWAWA true
+                JUMP HUD_LEVEL_START_SCAN_NEXT
+
+            >HUD_LEVEL_START_MOCOCO
+                SETVAR HUD_HAS_MOCOCO true
+                JUMP HUD_LEVEL_START_SCAN_NEXT
+
+            >HUD_LEVEL_START_BIBOO
+                SETVAR HUD_HAS_BIBOO true
+
+            >HUD_LEVEL_START_SCAN_NEXT
+                ADD _hud_i 1
+                JUMP HUD_LEVEL_START_SCAN
+
+        >HUD_LEVEL_START_SCAN_DONE
+            JUMPGT HERO_COUNT 1 HUD_LEVEL_START_SHOW_CONTROLS
+            SHOW false "HUD_HINT*"
+            JUMP HUD_LEVEL_START_DONE
+
+        >HUD_LEVEL_START_SHOW_CONTROLS
+            SHOW false "HUD_HINT*"
+            DEFVAR _hud_y 848 int
+            JUMPEQ HUD_HAS_FUWAWA false HUD_LEVEL_START_CHECK_MOCOCO
+            EDIT [[HUD_HINT_FUWAWA]] "Y" [[_hud_y]]
+            SHOW true "HUD_HINT_FUWAWA"
+            ADD _hud_y 22
+
+            >HUD_LEVEL_START_CHECK_MOCOCO
+                JUMPEQ HUD_HAS_MOCOCO false HUD_LEVEL_START_CHECK_BIBOO
+                EDIT [[HUD_HINT_MOCOCO]] "Y" [[_hud_y]]
+                SHOW true "HUD_HINT_MOCOCO"
+                ADD _hud_y 22
+
+            >HUD_LEVEL_START_CHECK_BIBOO
+                JUMPEQ HUD_HAS_BIBOO false HUD_LEVEL_START_SHOW_SWITCH
+                EDIT [[HUD_HINT_BIBOO]] "Y" [[_hud_y]]
+                SHOW true "HUD_HINT_BIBOO"
+                ADD _hud_y 22
+
+            >HUD_LEVEL_START_SHOW_SWITCH
+                EDIT [[HUD_HINT_SWITCH]] "Y" [[_hud_y]]
+                SHOW true "HUD_HINT_SWITCH"
+
+        >HUD_LEVEL_START_DONE
+            BREAK

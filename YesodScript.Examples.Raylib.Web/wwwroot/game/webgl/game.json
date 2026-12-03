@@ -1,10 +1,12 @@
 {
-  "id": "webgl",
-  "title": "YesodScript WebGL",
-  "virtualWidth": 360,
-  "virtualHeight": 640,
-  "windowWidth": 360,
-  "windowHeight": 640,
+  "id": "sokoban",
+  "title": "Sokoban Heroes",
+  "virtualWidth": 432,
+  "virtualHeight": 984,
+  "windowWidth": 432,
+  "windowHeight": 984,
+  "pixelArt": false,
   "maximized": false,
-  "resizable": false
+  "resizable": false,
+  "defaultFontName": "font-default"
 }

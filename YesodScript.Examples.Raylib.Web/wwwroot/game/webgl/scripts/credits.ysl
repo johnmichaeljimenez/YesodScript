@@ -1,0 +1,41 @@
+@_INIT
+    DEFVAR CRED_TITLE_ID 0 int
+    RENDER 216 210 CRED_TITLE_ID 100 "CREDITS"
+    EDIT [[CRED_TITLE_ID]] "Text" "SOKOBAN HEROES"
+    EDIT [[CRED_TITLE_ID]] "FontSize" 36
+
+    DEFVAR CRED_AUTHOR_ID 0 int
+    RENDER 216 270 CRED_AUTHOR_ID 100 "CREDITS"
+    EDIT [[CRED_AUTHOR_ID]] "Text" "A YesodScript sokoban demo\nby rateater93"
+    EDIT [[CRED_AUTHOR_ID]] "FontSize" 18
+
+    DEFVAR CRED_DESIGN_ID 0 int
+    RENDER 216 370 CRED_DESIGN_ID 100 "CREDITS"
+    EDIT [[CRED_DESIGN_ID]] "Text" "GAME DESIGN & LEVELS\nBased on Heroes of Sokoban\nby Jonah Ostroff (PuzzleScript, 2013)"
+    EDIT [[CRED_DESIGN_ID]] "FontSize" 18
+
+    DEFVAR CRED_MODELS_ID 0 int
+    RENDER 216 520 CRED_MODELS_ID 100 "CREDITS"
+    EDIT [[CRED_MODELS_ID]] "Text" "3D CHARACTER MODELS\nFuwawa, Mococo & Bijou models by pyrox3ne\n\nUnofficial fan models of hololive characters.\nNot affiliated with Cover Corp or hololive production."
+    EDIT [[CRED_MODELS_ID]] "FontSize" 16
+
+    DEFVAR CRED_SFX_ID 0 int
+    RENDER 216 690 CRED_SFX_ID 100 "CREDITS"
+    EDIT [[CRED_SFX_ID]] "Text" "SOUND EFFECTS\nChequered Ink\nAtelier Magicae"
+    EDIT [[CRED_SFX_ID]] "FontSize" 20
+
+    DEFVAR CRED_PRESS_ID 0 int
+    RENDER 216 880 CRED_PRESS_ID 100 "CREDITS"
+    EDIT [[CRED_PRESS_ID]] "Text" "[Space] Back"
+    EDIT [[CRED_PRESS_ID]] "FontSize" 18
+
+    SHOW false "CREDITS"
+    BREAK
+
+@CREDITS:SHOW
+    PLAYSOUND "sfx/ui-confirm"
+    SHOW true "CREDITS"
+    $WAITPRESS "Space"
+    PLAYSOUND "sfx/ui-confirm"
+    SHOW false "CREDITS"
+    BREAK
