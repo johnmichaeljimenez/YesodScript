@@ -633,7 +633,7 @@ public class Renderer : IDisposable
 			var origin = new Vector2(destW * i.OriginX, destH * i.OriginY);
 
 			var c1 = new Color(i.Tint.R, i.Tint.G, i.Tint.B, (byte)Math.Clamp(i.Tint.A * i.Opacity, 0f, 255f));
-			Raylib.DrawTexturePro(i.Sprite, source, dest, origin, 0f, c1);
+			Raylib.DrawTexturePro(i.Sprite, source, dest, origin, i.Rotation, c1);
 		}
 
 		if (string.IsNullOrWhiteSpace(i.Text))
@@ -715,6 +715,7 @@ public class RenderData : IDisposable
 	public float prevX, prevY;
 	public float ScaleX = 1;
 	public float ScaleY = 1;
+	public float Rotation = 0; // degrees
 	public string Text;
 	public TextHAlign TextHAlign = TextHAlign.Center;
 	public TextVAlign TextVAlign = TextVAlign.Middle;
