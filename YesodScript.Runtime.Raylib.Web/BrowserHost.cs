@@ -9,10 +9,18 @@ public static partial class BrowserHost
 
     public static void Start()
     {
+        Start(null);
+    }
+
+    public static void Start(Func<ISaveStorage?, GameVM>? vmFactory)
+    {
         if (_host != null)
             throw new InvalidOperationException("The browser host has already been started.");
 
-        _host = Bootstrap.CreateBrowserHostWithStorage(new BrowserSaveStorage());
+        var saveStorage = new BrowserSaveStorage();
+        _host = vmFactory == null
+            ? Bootstrap.CreateBrowserHostWithStorage(saveStorage)
+            : Bootstrap.CreateBrowserHostWithStorageAndVMFactory(saveStorage, vmFactory);
     }
 
     [JSExport]

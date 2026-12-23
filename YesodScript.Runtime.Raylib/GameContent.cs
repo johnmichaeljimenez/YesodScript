@@ -199,10 +199,11 @@ public static class GameContent
 
 			if (manifest.VirtualWidth != null && manifest.VirtualHeight != null)
 			{
+				const float maxVirtualDimension = 4096f;
 				if (manifest.VirtualWidth > 0 &&
 					manifest.VirtualHeight > 0 &&
-					manifest.VirtualWidth <= 1920 &&
-					manifest.VirtualHeight <= 1080)
+					manifest.VirtualWidth <= maxVirtualDimension &&
+					manifest.VirtualHeight <= maxVirtualDimension)
 				{
 					VirtualResolution = new(manifest.VirtualWidth.Value, manifest.VirtualHeight.Value);
 				}
