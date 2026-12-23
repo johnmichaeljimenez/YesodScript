@@ -238,9 +238,9 @@ public class JumpKeyPress : GameCommand
 public class Render : GameCommand
 {
 	[CommandParameter]
-	private int x;
+	private float x;
 	[CommandParameter]
-	private int y;
+	private float y;
 	[CommandParameter]
 	private string storeID;
 	[CommandParameter]

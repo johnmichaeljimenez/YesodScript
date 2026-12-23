@@ -98,7 +98,9 @@ public class RaylibHost
 
 	public bool UpdateFrame()
 	{
-		var pointerDown = Raylib.IsMouseButtonDown(MouseButton.Left) || Raylib.GetTouchPointCount() > 0;
+		//raylib already maps touch state into the left mouse button state
+		//avoid OR-ing GetTouchPointCount() here (on web it can remain stuck at 1 after touchend)
+		var pointerDown = Raylib.IsMouseButtonDown(MouseButton.Left);
 		var pointerPressed = Raylib.IsMouseButtonPressed(MouseButton.Left) || (pointerDown && !pointerWasDown);
 		pointerWasDown = pointerDown;
 

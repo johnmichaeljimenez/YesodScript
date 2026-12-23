@@ -180,7 +180,7 @@ public class Renderer : IDisposable
 		sortDirty = false;
 	}
 
-	public RenderData CreateRenderData(int x, int y)
+	public RenderData CreateRenderData(float x, float y)
 	{
 		var newID = renderID++;
 
