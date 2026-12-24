@@ -110,10 +110,120 @@ public class Assets : IDisposable
 		if (string.IsNullOrWhiteSpace(path) || !File.Exists(path))
 			throw new FileNotFoundException($"Sprite file not found for id '{id}': '{path}'", path);
 
-		var texture = Raylib.LoadTexture(path);
+		var image = Raylib.LoadImage(path);
+		BleedTransparentTexels(ref image);
+		var texture = Raylib.LoadTextureFromImage(image);
+		Raylib.UnloadImage(image);
+		// var texture = Raylib.LoadTexture(path);
+
 		var filter = GameContent.PixelArt ? TextureFilter.Point : TextureFilter.Bilinear;
 		Raylib.SetTextureFilter(texture, filter);
 		sprites[id] = texture;
+	}
+
+	/// <summary>
+	/// Bilinear filtering samples neighboring texels. Fully transparent PNG pixels
+	/// usually carry RGB (0,0,0), so scaled sprites get dark/gray fringes around their
+	/// alpha edges (including transparent render-texture output). Copy nearby opaque
+	/// color into transparent texels while leaving alpha untouched.
+	/// </summary>
+	private static unsafe void BleedTransparentTexels(ref Image image)
+	{
+		if (image.Width <= 0 || image.Height <= 0 || image.Data == null)
+			return;
+
+		if (image.Format != PixelFormat.UncompressedR8G8B8A8)
+			Raylib.ImageFormat(ref image, PixelFormat.UncompressedR8G8B8A8);
+
+		if (image.Data == null)
+			return;
+
+		var width = image.Width;
+		var height = image.Height;
+		var pixelCount = width * height;
+		var byteCount = pixelCount * 4;
+		var pixels = (byte*)image.Data;
+
+		var hasTransparent = false;
+		for (var i = 3; i < byteCount; i += 4)
+		{
+			if (pixels[i] == 0)
+			{
+				hasTransparent = true;
+				break;
+			}
+		}
+
+		if (!hasTransparent)
+			return;
+
+		var filled = new bool[pixelCount];
+		for (var p = 0; p < pixelCount; p++)
+			filled[p] = pixels[p * 4 + 3] > 0;
+
+		var nextFilled = new bool[pixelCount];
+		const int passes = 6;
+
+		for (var pass = 0; pass < passes; pass++)
+		{
+			Array.Copy(filled, nextFilled, pixelCount);
+			var propagated = false;
+
+			for (var y = 0; y < height; y++)
+			{
+				var yMin = Math.Max(0, y - 1);
+				var yMax = Math.Min(height - 1, y + 1);
+				var rowOffset = y * width;
+
+				for (var x = 0; x < width; x++)
+				{
+					var p = rowOffset + x;
+					if (filled[p])
+						continue;
+
+					var xMin = Math.Max(0, x - 1);
+					var xMax = Math.Min(width - 1, x + 1);
+					var r = 0;
+					var g = 0;
+					var b = 0;
+					var n = 0;
+
+					for (var ny = yMin; ny <= yMax; ny++)
+					{
+						var nRowOffset = ny * width;
+						for (var nx = xMin; nx <= xMax; nx++)
+						{
+							if (nx == x && ny == y)
+								continue;
+
+							var q = nRowOffset + nx;
+							if (!filled[q])
+								continue;
+
+							var qi = q * 4;
+							r += pixels[qi];
+							g += pixels[qi + 1];
+							b += pixels[qi + 2];
+							n++;
+						}
+					}
+
+					if (n == 0)
+						continue;
+
+					var pi = p * 4;
+					pixels[pi] = (byte)(r / n);
+					pixels[pi + 1] = (byte)(g / n);
+					pixels[pi + 2] = (byte)(b / n);
+					nextFilled[p] = true;
+					propagated = true;
+				}
+			}
+
+			(filled, nextFilled) = (nextFilled, filled);
+			if (!propagated)
+				break;
+		}
 	}
 
 	public Texture2D GetSprite(string id)

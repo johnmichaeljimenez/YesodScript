@@ -530,6 +530,25 @@ public class Renderer : IDisposable
 		var sourceRect = new Rectangle(0, 0, VirtualWidth, -VirtualHeight);
 		Raylib.BeginTextureMode(rt);
 		{
+			// Standard alpha blending also writes srcAlpha into the destination alpha
+			// channel, so semi-transparent sprite edges reduce the render texture's
+			// alpha below 1. When that texture is blitted to the screen, those edge
+			// pixels are blended a second time and show dark/gray outlines. Blend RGB
+			// with SRC_ALPHA/ONE_MINUS_SRC_ALPHA, but alpha with ONE/ONE_MINUS_SRC_ALPHA.
+			const int glSrcAlpha = 0x0302;
+			const int glOneMinusSrcAlpha = 0x0303;
+			const int glOne = 1;
+			const int glFuncAdd = 0x8006;
+			Rlgl.SetBlendFactorsSeparate(
+				glSrcAlpha,
+				glOneMinusSrcAlpha,
+				glOne,
+				glOneMinusSrcAlpha,
+				glFuncAdd,
+				glFuncAdd
+			);
+			Raylib.BeginBlendMode(BlendMode.CustomSeparate);
+
 			Raylib.ClearBackground(GameContent.Transparent ? Color.Blank : BackgroundColor);
 
 			var alpha = Math.Clamp(RaylibHost.Instance.HzAlpha, 0f, 1f);
@@ -568,13 +587,18 @@ public class Renderer : IDisposable
 				DrawItem(item, alpha);
 			}
 			GameVM.Instance?.OnDebugDrawDefault?.Invoke();
+			Raylib.EndBlendMode();
 		}
 		Raylib.EndTextureMode();
 
 		Raylib.BeginDrawing();
 		{
+			// the render texture color is already composited/premultiplied with its coverage alpha
+			// draw it with premultiplied blending to avoid darkening
+			Raylib.BeginBlendMode(BlendMode.AlphaPremultiply);
 			Raylib.ClearBackground(GameContent.Transparent ? Color.Blank : Color.Black);
 			Raylib.DrawTexturePro(rt.Texture, sourceRect, destRect, Vector2.Zero, 0.0f, Color.White);
+			Raylib.EndBlendMode();
 		}
 		Raylib.EndDrawing();
 	}

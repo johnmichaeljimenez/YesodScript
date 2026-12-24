@@ -31,6 +31,8 @@
     <WasmExtraFilesToDeploy Include="$(YesodScriptRaylibWebGameContentDir)\custom.js" TargetPath="game/webgl/custom.js" Condition="Exists('$(YesodScriptRaylibWebGameContentDir)\custom.js')" />
     <WasmExtraFilesToDeploy Include="$(YesodScriptRaylibWebGameContentDir)\custom.html" TargetPath="game/webgl/custom.html" Condition="Exists('$(YesodScriptRaylibWebGameContentDir)\custom.html')" />
     <WasmExtraFilesToDeploy Include="$(YesodScriptRaylibWebGameContentDir)\custom\**\*" TargetPath="game/webgl/custom\%(RecursiveDir)%(Filename)%(Extension)" Condition="Exists('$(YesodScriptRaylibWebGameContentDir)\custom')" />
+    <WasmExtraFilesToDeploy Include="$(YesodScriptRaylibWebGameContentDir)\assets\*.otf;$(YesodScriptRaylibWebGameContentDir)\assets\*.ttf;$(YesodScriptRaylibWebGameContentDir)\assets\*.woff;$(YesodScriptRaylibWebGameContentDir)\assets\*.woff2" TargetPath="game/webgl/assets\%(Filename)%(Extension)" Condition="Exists('$(YesodScriptRaylibWebGameContentDir)\assets')" />
+    <WasmExtraFilesToDeploy Include="$(YesodScriptRaylibWebGameContentDir)\assets\**\*.png" TargetPath="game/webgl/assets\%(RecursiveDir)%(Filename)%(Extension)" Condition="Exists('$(YesodScriptRaylibWebGameContentDir)\assets')" />
     <WasmFilesToIncludeInFileSystem Include="$(YesodScriptRaylibWebGameContentDir)\**\*">
       <TargetPath>game\webgl\%(RecursiveDir)%(Filename)%(Extension)</TargetPath>
     </WasmFilesToIncludeInFileSystem>
