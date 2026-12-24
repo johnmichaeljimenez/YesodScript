@@ -17,6 +17,8 @@ public static partial class BrowserHost
         if (_host != null)
             throw new InvalidOperationException("The browser host has already been started.");
 
+        WebBridge.Handler = SendToPage;
+
         var saveStorage = new BrowserSaveStorage();
         _host = vmFactory == null
             ? Bootstrap.CreateBrowserHostWithStorage(saveStorage)
@@ -53,6 +55,9 @@ public static partial class BrowserHost
 
     [JSImport("globalThis.localStorage.setItem")]
     private static partial void SetLocalStorageItem(string key, string value);
+
+    [JSImport("globalThis.__yesodWebSend")]
+    private static partial void SendToPage(string function, string args);
 
     private sealed class BrowserSaveStorage : ISaveStorage
     {

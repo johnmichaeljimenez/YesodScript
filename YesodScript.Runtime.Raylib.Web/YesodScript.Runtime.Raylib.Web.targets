@@ -27,6 +27,8 @@
     <WasmExtraFilesToDeploy Include="$(MSBuildThisFileDirectory)wwwroot\index.html" TargetPath="index.html" />
     <WasmExtraFilesToDeploy Include="$(MSBuildThisFileDirectory)wwwroot\main.js" TargetPath="main.js" />
     <WasmExtraFilesToDeploy Include="$(YesodScriptRaylibWebGameContentDir)\game.json" TargetPath="game/webgl/game.json" />
+    <WasmExtraFilesToDeploy Include="$(YesodScriptRaylibWebGameContentDir)\custom.css" TargetPath="game/webgl/custom.css" Condition="Exists('$(YesodScriptRaylibWebGameContentDir)\custom.css')" />
+    <WasmExtraFilesToDeploy Include="$(YesodScriptRaylibWebGameContentDir)\custom.js" TargetPath="game/webgl/custom.js" Condition="Exists('$(YesodScriptRaylibWebGameContentDir)\custom.js')" />
     <WasmFilesToIncludeInFileSystem Include="$(YesodScriptRaylibWebGameContentDir)\**\*">
       <TargetPath>game\webgl\%(RecursiveDir)%(Filename)%(Extension)</TargetPath>
     </WasmFilesToIncludeInFileSystem>

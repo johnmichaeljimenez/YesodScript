@@ -9,6 +9,96 @@ const supportsDvh =
 const viewportHeightUnit = supportsDvh ? 'dvh' : 'vh';
 const viewportHeight = supportsDvh ? '100dvh' : '100vh';
 
+const yesodCommandHandlers = new Map();
+const yesodApi = {
+  config: null,
+  on(command, handler) {
+    if (typeof command !== 'string' || typeof handler !== 'function') {
+      return () => {};
+    }
+    let handlers = yesodCommandHandlers.get(command);
+    if (!handlers) {
+      handlers = new Set();
+      yesodCommandHandlers.set(command, handlers);
+    }
+    handlers.add(handler);
+    return () => handlers.delete(handler);
+  },
+  off(command, handler) {
+    yesodCommandHandlers.get(command)?.delete(handler);
+  },
+};
+globalThis.Yesod = yesodApi;
+globalThis.__yesodWebSend = (command, args = '') => {
+  if (typeof command !== 'string' || !command) return;
+  const detail = { command, args: args == null ? '' : String(args) };
+
+  let handled = false;
+  const handlers = yesodCommandHandlers.get(command);
+  if (handlers) {
+    for (const handler of Array.from(handlers)) {
+      handled = true;
+      try {
+        handler(detail.args, detail);
+      } catch (err) {
+        console.error(`[Yesod] "${command}" handler failed:`, err);
+      }
+    }
+  }
+
+  if (!handled) {
+    const direct = globalThis[command];
+    if (typeof direct === 'function') {
+      try {
+        direct.call(globalThis, detail.args, detail);
+      } catch (err) {
+        console.error(`[Yesod] "${command}" function failed:`, err);
+      }
+    }
+  }
+
+  window.dispatchEvent(new CustomEvent('yesod:command', { detail }));
+};
+
+async function tryFetchOk(url) {
+  try {
+    const response = await fetch(url, { cache: 'no-store' });
+    return response.ok ? response : null;
+  } catch {
+    return null;
+  }
+}
+
+async function loadOptionalGameWebAssets() {
+  const cssUrl = './game/webgl/custom.css';
+  if (await tryFetchOk(cssUrl)) {
+    const link = document.createElement('link');
+    link.rel = 'stylesheet';
+    link.href = cssUrl;
+    link.dataset.yesodCustom = 'css';
+    await new Promise((resolve) => {
+      link.onload = resolve;
+      link.onerror = resolve;
+      document.head.appendChild(link);
+    });
+  }
+
+  const jsUrl = './game/webgl/custom.js';
+  if (await tryFetchOk(jsUrl)) {
+    const script = document.createElement('script');
+    script.src = jsUrl;
+    script.dataset.yesodCustom = 'js';
+    await new Promise((resolve) => {
+      script.onload = resolve;
+      script.onerror = () => {
+        console.error('[Yesod] Failed to load custom.js');
+        resolve();
+      };
+      document.body.appendChild(script);
+    });
+  }
+}
+
 function showStatus(message, isError = false) {
   status.textContent = message;
   status.hidden = false;
@@ -107,6 +197,7 @@ window.addEventListener('orientationchange', () => {
 
 try {
   const gameConfig = await loadGameConfig();
+  yesodApi.config = gameConfig;
   if (typeof gameConfig.title === 'string' && gameConfig.title) {
     document.title = gameConfig.title;
   }
@@ -115,6 +206,8 @@ try {
     gameConfig.virtualHeight,
     gameConfig.pixelArt === true
   );
+
+  await loadOptionalGameWebAssets();
 
   const { getAssemblyExports, runMain } = await dotnet
     .withDiagnosticTracing(false)
