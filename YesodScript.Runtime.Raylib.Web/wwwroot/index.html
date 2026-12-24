@@ -73,9 +73,98 @@
       overflow: hidden;
     }
 
+    #loading {
+      position: fixed;
+      inset: 0;
+      z-index: 3;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-sizing: border-box;
+      padding: 24px;
+      background:
+        radial-gradient(circle at 50% 32%, #174a75 0%, #0b2742 52%, #07131f 100%);
+      color: #f4f7fa;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    #loading[hidden] {
+      display: none;
+    }
+
+    .loading-panel {
+      width: min(360px, 100%);
+      text-align: center;
+    }
+
+    .loading-spinner {
+      width: 42px;
+      height: 42px;
+      margin: 0 auto 18px;
+      border: 4px solid rgba(255, 255, 255, 0.18);
+      border-top-color: #ffd65c;
+      border-radius: 50%;
+      animation: loading-spin 0.85s linear infinite;
+    }
+
+    .loading-title {
+      font-size: 1.25rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+
+    .loading-file {
+      margin-top: 8px;
+      min-height: 1.25em;
+      overflow: hidden;
+      color: rgba(244, 247, 250, 0.72);
+      font-size: 0.85rem;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .loading-track {
+      height: 8px;
+      margin-top: 16px;
+      overflow: hidden;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.14);
+    }
+
+    .loading-fill {
+      width: 0%;
+      height: 100%;
+      border-radius: inherit;
+      background: linear-gradient(90deg, #ffd65c, #ff9865);
+      transition: width 0.18s ease;
+    }
+
+    .loading-percent {
+      margin-top: 8px;
+      color: rgba(244, 247, 250, 0.6);
+      font-size: 0.78rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    @keyframes loading-spin {
+      to {
+        transform: rotate(360deg);
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .loading-spinner {
+        animation-duration: 2s;
+      }
+
+      .loading-fill {
+        transition: none;
+      }
+    }
+
     #status {
       position: fixed;
-      z-index: 2;
+      z-index: 4;
       top: 0.5rem;
       left: 50%;
       transform: translateX(-50%);
@@ -97,7 +186,18 @@
   </style>
 </head>
 <body>
-  <div id="status" role="status" aria-live="polite">Loading game...</div>
+  <div id="loading" role="status" aria-live="polite">
+    <div class="loading-panel">
+      <div class="loading-spinner" aria-hidden="true"></div>
+      <div class="loading-title" id="loading-title">Loading game...</div>
+      <div class="loading-file" id="loading-file">Preparing...</div>
+      <div class="loading-track" aria-hidden="true">
+        <div class="loading-fill" id="loading-fill"></div>
+      </div>
+      <div class="loading-percent" id="loading-percent">0%</div>
+    </div>
+  </div>
+  <div id="status" role="alert" hidden></div>
   <canvas
     class="emscripten"
     id="canvas"

@@ -3,6 +3,45 @@ import { dotnet } from './_framework/dotnet.js';
 const status = document.getElementById('status');
 const canvas = document.getElementById('canvas');
 const overlay = document.getElementById('yesod-ui-overlay');
+const loading = document.getElementById('loading');
+const loadingTitle = document.getElementById('loading-title');
+const loadingFile = document.getElementById('loading-file');
+const loadingFill = document.getElementById('loading-fill');
+const loadingPercent = document.getElementById('loading-percent');
+
+let loadingHidden = false;
+
+function setLoadingTitle(message) {
+  if (loadingHidden || !loadingTitle) return;
+  if (typeof message === 'string' && message) {
+    loadingTitle.textContent = message;
+  }
+}
+
+function setLoadingFile(name) {
+  if (loadingHidden || !loadingFile) return;
+  const text = String(name || '')
+    .replace(/^.*\//, '')
+    .replace(/^\d+_/, '');
+  loadingFile.textContent = text ? `Loading ${text}...` : 'Loading...';
+}
+
+function setLoadingProgress(loaded, total) {
+  if (loadingHidden) return;
+  const ratio = total > 0 ? Math.max(0, Math.min(1, loaded / total)) : 0;
+  const percent = Math.round(ratio * 100);
+  if (loadingFill) loadingFill.style.width = `${percent}%`;
+  if (loadingPercent) loadingPercent.textContent = `${percent}%`;
+}
+
+function finishLoading() {
+  if (loadingHidden) return;
+  loadingHidden = true;
+  if (loadingFill) loadingFill.style.width = '100%';
+  if (loadingPercent) loadingPercent.textContent = '100%';
+  if (loading) loading.hidden = true;
+  if (status) status.hidden = true;
+}
 const supportsDvh =
   typeof CSS !== 'undefined' &&
   typeof CSS.supports === 'function' &&
@@ -180,6 +219,10 @@ async function loadOptionalGameWebAssets() {
 }
 
 function showStatus(message, isError = false) {
+  if (isError) {
+    loadingHidden = true;
+    if (loading) loading.hidden = true;
+  }
   status.textContent = message;
   status.hidden = false;
   if (isError) {
@@ -295,11 +338,13 @@ window.addEventListener('orientationchange', () => {
 });
 
 try {
+  setLoadingFile('game.json');
   const gameConfig = await loadGameConfig();
   yesodApi.config = gameConfig;
   if (typeof gameConfig.title === 'string' && gameConfig.title) {
     document.title = gameConfig.title;
   }
+  setLoadingTitle(gameConfig.title || 'Loading game...');
   prepareCanvas(
     gameConfig.virtualWidth,
     gameConfig.virtualHeight,
@@ -307,19 +352,40 @@ try {
   );
   syncOverlayToCanvas();
 
+  setLoadingFile('game interface');
   await loadOptionalGameWebAssets();
 
+  setLoadingFile('engine');
+  setLoadingProgress(0, 0);
   const { getAssemblyExports, runMain } = await dotnet
     .withDiagnosticTracing(false)
+    .withModuleConfig({
+      onDownloadResourceProgress(loaded, total) {
+        setLoadingProgress(loaded, total);
+      },
+    })
+    .withResourceLoader((type, name, defaultUrl) => {
+      if (name) setLoadingFile(name);
+      if (type === 'manifest' || type === 'dotnetjs') return defaultUrl;
+      return fetch(defaultUrl, {
+        cache: 'no-cache',
+        credentials: 'include',
+      }).then((response) => {
+        if (!response.ok) {
+          throw new Error(`Failed to load ${name}: ${response.status} ${response.statusText}`);
+        }
+        return response;
+      });
+    })
     .create();
 
   dotnet.instance.Module.canvas = canvas;
+  setLoadingFile('game scripts');
   await runMain();
 
   const exports = await getAssemblyExports('YesodScript.Runtime.Raylib.Web.dll');
   const program = exports.YesodScript.Runtime.Raylib.Web.BrowserHost;
   restoreCanvasCss();
-  status.hidden = true;
 
   const resizeRaylibWindowToCanvas = (forceRefresh = false) => {
     restoreCanvasCss();
@@ -365,6 +431,8 @@ try {
       const fatalError = program.GetFatalErrorText();
       if (fatalError) {
         showStatus(fatalError, true);
+      } else {
+        finishLoading();
       }
       requestAnimationFrame(loop);
     } catch (err) {

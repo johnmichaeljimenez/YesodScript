@@ -11,7 +11,8 @@
     <WasmAllowUndefinedSymbols>true</WasmAllowUndefinedSymbols>
     <EmccFlags>$(EmccFlags) -sALLOW_MEMORY_GROWTH=1 -sINITIAL_MEMORY=64MB</EmccFlags>
     <EmccExtraLDFlags>$(EmccExtraLDFlags) -Wl,-O2</EmccExtraLDFlags>
-    <EmccLinkOptimizationFlag Condition="'$(EmccLinkOptimizationFlag)' == ''">-O0</EmccLinkOptimizationFlag>
+    <EmccLinkOptimizationFlag Condition="'$(EmccLinkOptimizationFlag)' == '' and '$(Configuration)' == 'Debug'">-O0</EmccLinkOptimizationFlag>
+    <EmccLinkOptimizationFlag Condition="'$(EmccLinkOptimizationFlag)' == '' and '$(Configuration)' == 'Release'">-O1</EmccLinkOptimizationFlag>
     <EmccCompileOptimizationFlag Condition="'$(EmccCompileOptimizationFlag)' == '' and '$(Configuration)' == 'Debug'">-O0</EmccCompileOptimizationFlag>
     <EmccCompileOptimizationFlag Condition="'$(EmccCompileOptimizationFlag)' == '' and '$(Configuration)' == 'Release'">-Oz</EmccCompileOptimizationFlag>
     <WasmNativeStrip>false</WasmNativeStrip>
@@ -33,8 +34,26 @@
     <WasmExtraFilesToDeploy Include="$(YesodScriptRaylibWebGameContentDir)\custom\**\*" TargetPath="game/webgl/custom\%(RecursiveDir)%(Filename)%(Extension)" Condition="Exists('$(YesodScriptRaylibWebGameContentDir)\custom')" />
     <WasmExtraFilesToDeploy Include="$(YesodScriptRaylibWebGameContentDir)\assets\*.otf;$(YesodScriptRaylibWebGameContentDir)\assets\*.ttf;$(YesodScriptRaylibWebGameContentDir)\assets\*.woff;$(YesodScriptRaylibWebGameContentDir)\assets\*.woff2" TargetPath="game/webgl/assets\%(Filename)%(Extension)" Condition="Exists('$(YesodScriptRaylibWebGameContentDir)\assets')" />
     <WasmExtraFilesToDeploy Include="$(YesodScriptRaylibWebGameContentDir)\assets\**\*.png" TargetPath="game/webgl/assets\%(RecursiveDir)%(Filename)%(Extension)" Condition="Exists('$(YesodScriptRaylibWebGameContentDir)\assets')" />
-    <WasmFilesToIncludeInFileSystem Include="$(YesodScriptRaylibWebGameContentDir)\**\*">
-      <TargetPath>game\webgl\%(RecursiveDir)%(Filename)%(Extension)</TargetPath>
+    <WasmFilesToIncludeInFileSystem Include="$(YesodScriptRaylibWebGameContentDir)\scripts\**\*.ysl">
+      <TargetPath>game\webgl\scripts\%(RecursiveDir)%(Filename)%(Extension)</TargetPath>
+    </WasmFilesToIncludeInFileSystem>
+    <WasmFilesToIncludeInFileSystem Include="$(YesodScriptRaylibWebGameContentDir)\game.json">
+      <TargetPath>game\webgl\game.json</TargetPath>
+    </WasmFilesToIncludeInFileSystem>
+    <WasmFilesToIncludeInFileSystem Include="$(YesodScriptRaylibWebGameContentDir)\assets\**\*.png">
+      <TargetPath>game\webgl\assets\%(RecursiveDir)%(Filename)%(Extension)</TargetPath>
+    </WasmFilesToIncludeInFileSystem>
+    <WasmFilesToIncludeInFileSystem Include="$(YesodScriptRaylibWebGameContentDir)\assets\**\*.ogg">
+      <TargetPath>game\webgl\assets\%(RecursiveDir)%(Filename)%(Extension)</TargetPath>
+    </WasmFilesToIncludeInFileSystem>
+    <WasmFilesToIncludeInFileSystem Include="$(YesodScriptRaylibWebGameContentDir)\assets\**\*.wav">
+      <TargetPath>game\webgl\assets\%(RecursiveDir)%(Filename)%(Extension)</TargetPath>
+    </WasmFilesToIncludeInFileSystem>
+    <WasmFilesToIncludeInFileSystem Include="$(YesodScriptRaylibWebGameContentDir)\assets\**\*.ttf">
+      <TargetPath>game\webgl\assets\%(RecursiveDir)%(Filename)%(Extension)</TargetPath>
+    </WasmFilesToIncludeInFileSystem>
+    <WasmFilesToIncludeInFileSystem Include="$(YesodScriptRaylibWebGameContentDir)\assets\**\*.otf">
+      <TargetPath>game\webgl\assets\%(RecursiveDir)%(Filename)%(Extension)</TargetPath>
     </WasmFilesToIncludeInFileSystem>
     <WasmFilesToIncludeInFileSystem Include="$(MSBuildThisFileDirectory)..\stdlib\core\**\*">
       <TargetPath>core\%(RecursiveDir)%(Filename)%(Extension)</TargetPath>
