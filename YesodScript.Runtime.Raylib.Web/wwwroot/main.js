@@ -2,6 +2,7 @@ import { dotnet } from './_framework/dotnet.js';
 
 const status = document.getElementById('status');
 const canvas = document.getElementById('canvas');
+const overlay = document.getElementById('yesod-ui-overlay');
 const supportsDvh =
   typeof CSS !== 'undefined' &&
   typeof CSS.supports === 'function' &&
@@ -12,6 +13,7 @@ const viewportHeight = supportsDvh ? '100dvh' : '100vh';
 const yesodCommandHandlers = new Map();
 const yesodApi = {
   config: null,
+  overlay,
   on(command, handler) {
     if (typeof command !== 'string' || typeof handler !== 'function') {
       return () => {};
@@ -69,12 +71,88 @@ async function tryFetchOk(url) {
   }
 }
 
+function resolveAssetUrl(value, baseUrl) {
+  if (!value) return value;
+  const trimmed = value.trim();
+  if (!trimmed || /^(?:[a-z][a-z0-9+.-]*:|\/\/|\/|#)/i.test(trimmed)) {
+    return value;
+  }
+  try {
+    return new URL(trimmed, baseUrl).href;
+  } catch {
+    return value;
+  }
+}
+
+function resolveHtmlAssetUrls(root, baseUrl) {
+  if (!root) return;
+  const rewriteCssUrls = (cssText) =>
+    cssText.replace(/url\(\s*(['"]?)([^'")]+)\1\s*\)/gi, (match, quote, value) => {
+      const resolved = resolveAssetUrl(value, baseUrl);
+      return resolved === value ? match : `url("${resolved}")`;
+    });
+
+  for (const el of Array.from(root.querySelectorAll('*'))) {
+    for (const attr of ['src', 'href', 'poster', 'xlink:href']) {
+      if (!el.hasAttribute(attr)) continue;
+      const value = el.getAttribute(attr);
+      const resolved = resolveAssetUrl(value, baseUrl);
+      if (resolved !== value) {
+        el.setAttribute(attr, resolved);
+      }
+    }
+    if (el.hasAttribute('style')) {
+      const style = el.getAttribute('style') || '';
+      const rewritten = rewriteCssUrls(style);
+      if (rewritten !== style) {
+        el.setAttribute('style', rewritten);
+      }
+    }
+    if (el.tagName === 'STYLE') {
+      const css = el.textContent || '';
+      const rewritten = rewriteCssUrls(css);
+      if (rewritten !== css) {
+        el.textContent = rewritten;
+      }
+    }
+  }
+}
+
+async function loadOptionalHtmlOverlay() {
+  const htmlUrl = './game/webgl/custom.html';
+  const response = await tryFetchOk(htmlUrl);
+  if (!response || !overlay) return;
+
+  const html = await response.text();
+  if (!html.trim()) return;
+
+  const baseUrl = new URL(htmlUrl, window.location.href).href;
+  const doc = new DOMParser().parseFromString(html, 'text/html');
+  if (doc.querySelector('script')) {
+    console.warn('[Yesod] Scripts inside custom.html do not execute in the overlay; use custom.js.');
+  }
+  resolveHtmlAssetUrls(doc.head, baseUrl);
+  resolveHtmlAssetUrls(doc.body, baseUrl);
+
+  for (const node of Array.from(doc.head.querySelectorAll('style, link[rel="stylesheet"]'))) {
+    document.head.appendChild(document.importNode(node, true));
+  }
+
+  const fragment = document.createDocumentFragment();
+  for (const node of Array.from(doc.body.childNodes)) {
+    fragment.appendChild(document.importNode(node, true));
+  }
+  overlay.replaceChildren(fragment);
+}
+
 async function loadOptionalGameWebAssets() {
+  const assetVersion = Date.now();
+
   const cssUrl = './game/webgl/custom.css';
   if (await tryFetchOk(cssUrl)) {
     const link = document.createElement('link');
     link.rel = 'stylesheet';
-    link.href = cssUrl;
+    link.href = `${cssUrl}?v=${assetVersion}`;
     link.dataset.yesodCustom = 'css';
     await new Promise((resolve) => {
       link.onload = resolve;
@@ -83,10 +161,12 @@ async function loadOptionalGameWebAssets() {
     });
   }
 
+  await loadOptionalHtmlOverlay();
+
   const jsUrl = './game/webgl/custom.js';
   if (await tryFetchOk(jsUrl)) {
     const script = document.createElement('script');
-    script.src = jsUrl;
+    script.src = `${jsUrl}?v=${assetVersion}`;
     script.dataset.yesodCustom = 'js';
     await new Promise((resolve) => {
       script.onload = resolve;
@@ -189,10 +269,29 @@ function restoreCanvasCss(
   canvas.style.setProperty('image-rendering', imageRendering, 'important');
 }
 
-window.addEventListener('resize', () => restoreCanvasCss());
+function syncOverlayToCanvas() {
+  if (!overlay || !yesodApi.config) return;
+  const rect = canvas.getBoundingClientRect();
+  if (rect.width <= 0 || rect.height <= 0) return;
+
+  overlay.style.width = `${yesodApi.config.virtualWidth}px`;
+  overlay.style.height = `${yesodApi.config.virtualHeight}px`;
+  const scaleX = rect.width / yesodApi.config.virtualWidth;
+  const scaleY = rect.height / yesodApi.config.virtualHeight;
+  overlay.style.transform = `translate(${rect.left}px, ${rect.top}px) scale(${scaleX}, ${scaleY})`;
+}
+
+window.addEventListener('resize', () => {
+  restoreCanvasCss();
+  syncOverlayToCanvas();
+});
 window.addEventListener('orientationchange', () => {
   restoreCanvasCss();
-  window.setTimeout(() => restoreCanvasCss(), 250);
+  syncOverlayToCanvas();
+  window.setTimeout(() => {
+    restoreCanvasCss();
+    syncOverlayToCanvas();
+  }, 250);
 });
 
 try {
@@ -206,6 +305,7 @@ try {
     gameConfig.virtualHeight,
     gameConfig.pixelArt === true
   );
+  syncOverlayToCanvas();
 
   await loadOptionalGameWebAssets();
 
@@ -223,6 +323,7 @@ try {
 
   const resizeRaylibWindowToCanvas = (forceRefresh = false) => {
     restoreCanvasCss();
+    syncOverlayToCanvas();
     const bounds = canvas.getBoundingClientRect();
     const width = Math.round(bounds.width);
     const height = Math.round(bounds.height);
