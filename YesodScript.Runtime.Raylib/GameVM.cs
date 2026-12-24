@@ -167,6 +167,25 @@ public class BgColor : GameCommand
 	}
 }
 
+public class GetRenderPos : GameCommand
+{
+    [CommandParameter] private int renderDataID;
+    [CommandParameter] private string outX = "";
+    [CommandParameter] private string outY = "";
+
+    public override void OnEnter()
+    {
+        base.OnEnter();
+        var data = Renderer.Instance.GetRenderData(renderDataID);
+        var varX = VM.GetVar(outX, Instruction)
+            ?? throw new InvalidOperationException($"Var '{outX}' not found.");
+        var varY = VM.GetVar(outY, Instruction)
+            ?? throw new InvalidOperationException($"Var '{outY}' not found.");
+        varX.Value = data.X;
+        varY.Value = data.Y;
+    }
+}
+
 public class Show : GameCommand
 {
 	[CommandParameter]
