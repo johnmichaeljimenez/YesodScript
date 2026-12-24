@@ -10,6 +10,8 @@ public class Assets : IDisposable
 	public static Assets Instance { get; private set; }
 	private readonly Dictionary<string, Texture2D> sprites = new(StringComparer.InvariantCultureIgnoreCase);
 	private readonly Dictionary<string, Sound> sounds = new(StringComparer.InvariantCultureIgnoreCase);
+	private readonly Dictionary<string, Music> music = new(StringComparer.InvariantCultureIgnoreCase);
+	private Music? activeMusic;
 	private readonly Dictionary<string, Font> fonts = new(StringComparer.InvariantCultureIgnoreCase);
 	private readonly Dictionary<string, Model> models = new(StringComparer.InvariantCultureIgnoreCase);
 	private readonly Dictionary<string, ModelAnimation[]> modelAnimations = new(StringComparer.InvariantCultureIgnoreCase);
@@ -250,6 +252,48 @@ public class Assets : IDisposable
 		return sound;
 	}
 
+	public void LoadMusic(string id, string path)
+	{
+		if (string.IsNullOrWhiteSpace(path) || !File.Exists(path))
+			throw new FileNotFoundException($"Music file not found for id '{id}': '{path}'", path);
+
+		music[id] = Raylib.LoadMusicStream(path);
+	}
+
+	public Music GetMusic(string id)
+	{
+		if (!music.TryGetValue(id, out var track))
+			throw new InvalidOperationException($"Music '{id}' not found. Load it first or check the asset id.");
+
+		return track;
+	}
+
+	public void PlayMusic(string id, float volume = 1f)
+	{
+		StopMusic();
+
+		var track = GetMusic(id);
+		track.Looping = true;
+		Raylib.SetMusicVolume(track, volume);
+		activeMusic = track;
+		Raylib.PlayMusicStream(track);
+	}
+
+	public void StopMusic()
+	{
+		if (activeMusic.HasValue)
+		{
+			Raylib.StopMusicStream(activeMusic.Value);
+			activeMusic = null;
+		}
+	}
+
+	public void UpdateMusic()
+	{
+		if (activeMusic.HasValue)
+			Raylib.UpdateMusicStream(activeMusic.Value);
+	}
+
 	public void LoadFont(string id, string path)
 	{
 		if (string.IsNullOrWhiteSpace(path) || !File.Exists(path))
@@ -423,6 +467,19 @@ public class Assets : IDisposable
 
 		sounds.Clear();
 
+		if (activeMusic.HasValue)
+		{
+			Raylib.StopMusicStream(activeMusic.Value);
+			activeMusic = null;
+		}
+
+		foreach (var i in music.Values)
+		{
+			Raylib.UnloadMusicStream(i);
+		}
+
+		music.Clear();
+
 		fonts.Remove("");   //no need to unload this as it's either default font, or the existing keyed one
 		foreach (var i in fonts.Values)
 		{
@@ -518,6 +575,8 @@ public class LoadAssets : GameCommand
 	private List<string> spriteKeys;
 	private Dictionary<string, string> sfxPaths;
 	private List<string> sfxKeys;
+	private Dictionary<string, string> musicPaths;
+	private List<string> musicKeys;
 	private Dictionary<string, string> fontPaths;
 	private List<string> fontKeys;
 	private Dictionary<string, string> modelPaths;
@@ -532,8 +591,18 @@ public class LoadAssets : GameCommand
 		spritePaths = DirectoryExtractor.GetPaths(relativePath, "png");
 		spriteKeys = spritePaths.Keys.ToList();
 
-		sfxPaths = DirectoryExtractor.GetPaths(relativePath, "wav", "ogg");
+		var audioPaths = DirectoryExtractor.GetPaths(relativePath, "wav", "ogg");
+		sfxPaths = new(StringComparer.InvariantCultureIgnoreCase);
+		musicPaths = new(StringComparer.InvariantCultureIgnoreCase);
+		foreach (var (key, path) in audioPaths)
+		{
+			if (IsMusicAsset(key))
+				musicPaths[key] = path;
+			else
+				sfxPaths[key] = path;
+		}
 		sfxKeys = sfxPaths.Keys.ToList();
+		musicKeys = musicPaths.Keys.ToList();
 
 		fontPaths = DirectoryExtractor.GetPaths(relativePath, "ttf", "otf");
 		fontKeys = fontPaths.Keys.ToList();
@@ -576,6 +645,15 @@ public class LoadAssets : GameCommand
 			return false;
 		}
 
+		if (musicKeys.Count > 0)
+		{
+			var key = musicKeys[0];
+			Assets.Instance.LoadMusic(key, musicPaths[key]);
+			musicKeys.RemoveAt(0);
+
+			return false;
+		}
+
 		if (fontKeys.Count > 0)
 		{
 			var key = fontKeys[0];
@@ -613,5 +691,11 @@ public class LoadAssets : GameCommand
 		}
 
 		return true;
+	}
+
+	private static bool IsMusicAsset(string key)
+	{
+		return key.StartsWith("music/", StringComparison.OrdinalIgnoreCase)
+			|| Path.GetFileName(key).Equals("BGM", StringComparison.OrdinalIgnoreCase);
 	}
 }

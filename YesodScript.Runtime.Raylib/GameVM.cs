@@ -471,6 +471,27 @@ public class PlaySound : GameCommand
 	}
 }
 
+public class PlayBgm : GameCommand
+{
+	[CommandParameter]
+	private string bgmID = "BGM";
+	[CommandParameter]
+	private float volume = 1;
+
+	public override void OnEnter()
+	{
+		Assets.Instance.PlayMusic(bgmID, volume);
+	}
+}
+
+public class StopBgm : GameCommand
+{
+	public override void OnEnter()
+	{
+		Assets.Instance.StopMusic();
+	}
+}
+
 public class Cam : GameCommand
 {
 	[CommandParameter]

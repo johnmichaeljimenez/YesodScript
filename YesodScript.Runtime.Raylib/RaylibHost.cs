@@ -168,6 +168,7 @@ public class RaylibHost
 		try
 		{
 			TweenManager.Update(frameTime, frameTime);
+			assets.UpdateMusic();
 			renderer.Draw();
 		}
 		catch (Exception ex)
