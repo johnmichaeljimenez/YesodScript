@@ -492,6 +492,17 @@ public class StopBgm : GameCommand
 	}
 }
 
+public class MuteBgm : GameCommand
+{
+	[CommandParameter]
+	private bool muted = true;
+
+	public override void OnEnter()
+	{
+		Assets.Instance.SetMusicMuted(muted);
+	}
+}
+
 public class Cam : GameCommand
 {
 	[CommandParameter]

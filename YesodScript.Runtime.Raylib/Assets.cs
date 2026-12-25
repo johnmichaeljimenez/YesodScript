@@ -12,6 +12,8 @@ public class Assets : IDisposable
 	private readonly Dictionary<string, Sound> sounds = new(StringComparer.InvariantCultureIgnoreCase);
 	private readonly Dictionary<string, Music> music = new(StringComparer.InvariantCultureIgnoreCase);
 	private Music? activeMusic;
+	private float activeMusicVolume = 1f;
+	private bool musicMuted;
 	private readonly Dictionary<string, Font> fonts = new(StringComparer.InvariantCultureIgnoreCase);
 	private readonly Dictionary<string, Model> models = new(StringComparer.InvariantCultureIgnoreCase);
 	private readonly Dictionary<string, ModelAnimation[]> modelAnimations = new(StringComparer.InvariantCultureIgnoreCase);
@@ -274,9 +276,17 @@ public class Assets : IDisposable
 
 		var track = GetMusic(id);
 		track.Looping = true;
-		Raylib.SetMusicVolume(track, volume);
+		activeMusicVolume = volume;
+		Raylib.SetMusicVolume(track, musicMuted ? 0f : volume);
 		activeMusic = track;
 		Raylib.PlayMusicStream(track);
+	}
+
+	public void SetMusicMuted(bool muted)
+	{
+		musicMuted = muted;
+		if (activeMusic.HasValue)
+			Raylib.SetMusicVolume(activeMusic.Value, musicMuted ? 0f : activeMusicVolume);
 	}
 
 	public void StopMusic()
