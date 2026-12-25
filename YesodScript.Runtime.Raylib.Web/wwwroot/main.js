@@ -50,9 +50,24 @@ const viewportHeightUnit = supportsDvh ? 'dvh' : 'vh';
 const viewportHeight = supportsDvh ? '100dvh' : '100vh';
 
 const yesodCommandHandlers = new Map();
+let yesodCallInvoker = null;
 const yesodApi = {
   config: null,
   overlay,
+  call(command, args = '') {
+    if (typeof command !== 'string' || !command) return false;
+    if (!yesodCallInvoker) {
+      console.warn('[Yesod] Runtime is not ready yet.');
+      return false;
+    }
+    try {
+      yesodCallInvoker(command, args == null ? '' : String(args));
+      return true;
+    } catch (err) {
+      console.error(`[Yesod] call "${command}" failed:`, err);
+      return false;
+    }
+  },
   on(command, handler) {
     if (typeof command !== 'string' || typeof handler !== 'function') {
       return () => {};
@@ -385,6 +400,7 @@ try {
 
   const exports = await getAssemblyExports('YesodScript.Runtime.Raylib.Web.dll');
   const program = exports.YesodScript.Runtime.Raylib.Web.BrowserHost;
+  yesodCallInvoker = (command, args) => program.Call(command, args);
   restoreCanvasCss();
 
   const resizeRaylibWindowToCanvas = (forceRefresh = false) => {

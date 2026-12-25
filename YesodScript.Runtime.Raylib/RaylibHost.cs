@@ -20,6 +20,7 @@ public class RaylibHost
 	private bool latchedClick;
 	private bool pointerWasDown;
 	private bool cleanedUp;
+	private readonly Queue<(string Function, string Args)> pendingWebCalls = new();
 
 	private readonly HashSet<KeyboardKey> holdKeys = new();
 	private readonly HashSet<KeyboardKey> pressedKeys = new();
@@ -112,6 +113,57 @@ public class RaylibHost
 		return UpdateFrame(frameTime, mousePosition, mousePressed, false);
 	}
 
+	public void Call(string function, string args)
+	{
+		if (cleanedUp || string.IsNullOrWhiteSpace(function))
+			return;
+
+		pendingWebCalls.Enqueue((function, args ?? string.Empty));
+	}
+
+	private void DrainWebCalls()
+	{
+		while (pendingWebCalls.Count > 0)
+		{
+			var (function, args) = pendingWebCalls.Dequeue();
+			InvokeWebCall(function, args);
+		}
+	}
+
+	private void InvokeWebCall(string function, string args)
+	{
+		var line = string.IsNullOrWhiteSpace(args) ? function.Trim() : $"{function.Trim()} {args}";
+
+		// A YSL trigger takes precedence, otherwise fall back to a runtime command.
+		var fired = vm.FireTrigger(line);
+		if (fired.Count > 0)
+		{
+			foreach (var instruction in fired)
+			{
+				if (!instruction.IsRunning)
+					continue;
+
+				vm.RunInline(instruction, 0f);
+			}
+
+			return;
+		}
+
+		var temp = vm.Compile("__web_call", line);
+		if (temp == null)
+			return;
+
+		try
+		{
+			vm.Run(temp);
+			vm.RunInline(temp, 0f);
+		}
+		finally
+		{
+			vm.Unload(temp);
+		}
+	}
+
 	public bool UpdateFrame(float frameTime, Vector2 mousePosition, bool mousePressed, bool mouseHeld)
 	{
 		if (cleanedUp)
@@ -137,6 +189,8 @@ public class RaylibHost
 		var vmTickedThisFrame = false;
 		try
 		{
+			DrainWebCalls();
+
 			while (accumulator >= hz)
 			{
 				renderer.SnapshotPosition();

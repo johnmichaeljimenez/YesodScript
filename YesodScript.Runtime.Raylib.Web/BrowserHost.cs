@@ -41,6 +41,12 @@ public static partial class BrowserHost
     }
 
     [JSExport]
+    public static void Call(string function, string args)
+    {
+        _host?.Call(function, args);
+    }
+
+    [JSExport]
     public static string? GetFatalErrorText() => _host?.FatalErrorText;
 
     [JSExport]
