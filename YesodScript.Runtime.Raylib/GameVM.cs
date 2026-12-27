@@ -15,6 +15,7 @@ public class GameVM : VirtualMachine
 	private Var mouseX, mouseY;
 	private Var hoveredId, clickedId;
 	private Var logString;
+	private Var deltaTime;
 
 	public Action OnDebugDraw2DCamera = null;
 	public Action OnDebugDrawDefault = null;
@@ -89,6 +90,9 @@ public class GameVM : VirtualMachine
 
 		screenWidthHalf = AddGlobalVar("SYS:SCREEN_WIDTH_HALF", typeof(int), GameContent.VirtualResolution.X / 2);
 		screenHeightHalf = AddGlobalVar("SYS:SCREEN_HEIGHT_HALF", typeof(int), GameContent.VirtualResolution.Y / 2);
+
+		//removed SYS: prefix for convenience
+		deltaTime = AddGlobalVar("DELTA_TIME", typeof(float), RaylibHost.hz);
 
 		hoveredId = AddGlobalVar("SYS:HOVERED", typeof(int), -1);
 		clickedId = AddGlobalVar("SYS:CLICKED", typeof(int), -1);
