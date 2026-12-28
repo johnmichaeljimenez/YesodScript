@@ -73,6 +73,10 @@ public class RaylibHost
 		renderer = new();
 		assets = new();
 
+		Lerper.Register<Vector2>(Vector2.Lerp);
+		Lerper.Register<Vector3>(Vector3.Lerp);
+		Lerper.Register<Color>(Raylib.ColorLerp);
+
 		this.vm = vm;
 		try
 		{
