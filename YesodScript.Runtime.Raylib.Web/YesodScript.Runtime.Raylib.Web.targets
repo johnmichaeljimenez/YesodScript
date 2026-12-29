@@ -34,6 +34,7 @@
     <WasmExtraFilesToDeploy Include="$(YesodScriptRaylibWebGameContentDir)\custom\**\*" TargetPath="game/webgl/custom\%(RecursiveDir)%(Filename)%(Extension)" Condition="Exists('$(YesodScriptRaylibWebGameContentDir)\custom')" />
     <WasmExtraFilesToDeploy Include="$(YesodScriptRaylibWebGameContentDir)\assets\*.otf;$(YesodScriptRaylibWebGameContentDir)\assets\*.ttf;$(YesodScriptRaylibWebGameContentDir)\assets\*.woff;$(YesodScriptRaylibWebGameContentDir)\assets\*.woff2" TargetPath="game/webgl/assets\%(Filename)%(Extension)" Condition="Exists('$(YesodScriptRaylibWebGameContentDir)\assets')" />
     <WasmExtraFilesToDeploy Include="$(YesodScriptRaylibWebGameContentDir)\assets\**\*.png" TargetPath="game/webgl/assets\%(RecursiveDir)%(Filename)%(Extension)" Condition="Exists('$(YesodScriptRaylibWebGameContentDir)\assets')" />
+    <WasmExtraFilesToDeploy Include="$(YesodScriptRaylibWebGameContentDir)\assets\**\*.ogg;$(YesodScriptRaylibWebGameContentDir)\assets\**\*.wav" TargetPath="game/webgl/assets\%(RecursiveDir)%(Filename)%(Extension)" Condition="Exists('$(YesodScriptRaylibWebGameContentDir)\assets')" />
     <WasmFilesToIncludeInFileSystem Include="$(YesodScriptRaylibWebGameContentDir)\scripts\**\*.ysl">
       <TargetPath>game\webgl\scripts\%(RecursiveDir)%(Filename)%(Extension)</TargetPath>
     </WasmFilesToIncludeInFileSystem>
@@ -43,7 +44,7 @@
     <WasmFilesToIncludeInFileSystem Include="$(YesodScriptRaylibWebGameContentDir)\assets\**\*.png">
       <TargetPath>game\webgl\assets\%(RecursiveDir)%(Filename)%(Extension)</TargetPath>
     </WasmFilesToIncludeInFileSystem>
-    <WasmFilesToIncludeInFileSystem Include="$(YesodScriptRaylibWebGameContentDir)\assets\**\*.ogg">
+    <WasmFilesToIncludeInFileSystem Include="$(YesodScriptRaylibWebGameContentDir)\assets\**\*.ogg" Exclude="$(YesodScriptRaylibWebVfsExclude)">
       <TargetPath>game\webgl\assets\%(RecursiveDir)%(Filename)%(Extension)</TargetPath>
     </WasmFilesToIncludeInFileSystem>
     <WasmFilesToIncludeInFileSystem Include="$(YesodScriptRaylibWebGameContentDir)\assets\**\*.wav">

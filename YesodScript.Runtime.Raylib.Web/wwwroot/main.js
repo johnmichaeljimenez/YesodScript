@@ -41,6 +41,7 @@ function finishLoading() {
   if (loadingPercent) loadingPercent.textContent = '100%';
   if (loading) loading.hidden = true;
   if (status) status.hidden = true;
+  window.dispatchEvent(new CustomEvent('yesod:ready'));
 }
 const supportsDvh =
   typeof CSS !== 'undefined' &&
